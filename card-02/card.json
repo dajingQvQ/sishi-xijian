@@ -1,0 +1,28 @@
+{
+  "title": "立春 · 桃之夭夭",
+  "greeting": "亲爱的浩伦、秋慧：",
+  "message": "《诗经》说“桃之夭夭，灼灼其华。\n之子于归，宜其室家。”\n立春风暖，愿你们的新家如春桃初绽，\n岁岁生春，处处欢喜。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "black",
+  "sfxTheme": "spring_wind",
+  "insideTheme": {
+    "insidePaper": "#f8eae4",
+    "insideBorder": "rgba(198, 130, 138, 0.50)",
+    "insideInk": "rgba(126, 68, 74, 0.85)",
+    "insideHalo": "rgba(244, 172, 182, 0.25)",
+    "sheetPaper": "#fdf6f2",
+    "sheetBorder": "rgba(206, 150, 146, 0.45)",
+    "sealChar": "春",
+    "seasonTag": "立春 · 桃之夭夭",
+    "insidePoem": "桃之夭夭，灼灼其华\n春风入户，宜其室家",
+    "insideCue": "轻触左侧桃花 · 摇落十里春瓣",
+    "reaction": "sway",
+    "glowColor": "#ffb8c6",
+    "fortunes": [
+      "✦ 春笺 · 春风十里，不如身畔有你",
+      "✦ 春笺 · 桃花灼灼，岁岁常生欢喜",
+      "✦ 春笺 · 燕归新檐，满室皆是春光"
+    ]
+  }
+}

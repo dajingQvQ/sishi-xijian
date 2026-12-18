@@ -1,0 +1,28 @@
+{
+  "title": "春节 · 爆竹新禧",
+  "greeting": "致明媚动人的秋慧，",
+  "message": "腊月廿四迎喜气，新春爆竹贺良缘！\n红灯高挂，福满门庭，\n愿你永远被偏爱与温柔包围，\n新岁胜旧岁，岁岁常欢愉。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "red",
+  "sfxTheme": "spring_festival",
+  "insideTheme": {
+    "insidePaper": "#f8ecde",
+    "insideBorder": "rgba(186, 44, 48, 0.48)",
+    "insideInk": "rgba(148, 28, 34, 0.90)",
+    "insideHalo": "rgba(244, 178, 86, 0.28)",
+    "sheetPaper": "#fdf6ea",
+    "sheetBorder": "rgba(202, 156, 78, 0.50)",
+    "sealChar": "福",
+    "seasonTag": "春节 · 爆竹新禧",
+    "insidePoem": "爆竹声声辞旧岁，红灯盏盏照新禧\n所求皆如愿，所行化坦途",
+    "insideCue": "轻触左侧双红灯 · 点响新春喜炮",
+    "reaction": "sway",
+    "glowColor": "#ffc45c",
+    "fortunes": [
+      "✦ 新春签 · 喜乐长安，福满门庭",
+      "✦ 新春签 · 岁岁常欢愉，年年皆胜意",
+      "✦ 新春签 · 佳人逢吉岁，花开万事兴"
+    ]
+  }
+}

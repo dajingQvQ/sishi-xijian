@@ -1,0 +1,28 @@
+{
+  "title": "中秋 · 婵娟静好",
+  "greeting": "致浩伦与秋慧，",
+  "message": "《诗经》云：“宜言饮酒，与子偕老；\n琴瑟在御，莫不静好。”\n中秋月圆如镜，桂香满庭，\n愿你们花好月圆，岁岁共赏婵娟。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "gold",
+  "sfxTheme": "mid_autumn",
+  "insideTheme": {
+    "insidePaper": "#f3ece0",
+    "insideBorder": "rgba(184, 146, 74, 0.56)",
+    "insideInk": "rgba(86, 66, 38, 0.90)",
+    "insideHalo": "rgba(244, 202, 112, 0.34)",
+    "sheetPaper": "#fbf7ee",
+    "sheetBorder": "rgba(198, 162, 86, 0.50)",
+    "sealChar": "月",
+    "seasonTag": "中秋 · 婵娟静好",
+    "insidePoem": "琴瑟在御，莫不静好\n满庭金桂，共赏婵娟",
+    "insideCue": "轻触左侧明月 · 玉兔跃月洒桂香",
+    "reaction": "hop",
+    "glowColor": "#ffd97e",
+    "fortunes": [
+      "✦ 月签 · 但愿人长久，千里共婵娟",
+      "✦ 月签 · 花好月圆夜，琴瑟莫不静好",
+      "✦ 月签 · 金桂落衣袖，明月照白头"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "title": "花朝 · 灼灼其华",
+  "greeting": "致浩伦与秋慧，",
+  "message": "百花生日是良辰，春风十里正芳菲。\n愿你们把寻常日子过成诗，\n既有满目繁花同赏，\n也有执手并肩的温柔静好。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "black",
+  "sfxTheme": "spring_wind",
+  "insideTheme": {
+    "insidePaper": "#f3ebd9",
+    "insideBorder": "rgba(142, 152, 118, 0.52)",
+    "insideInk": "rgba(92, 86, 62, 0.85)",
+    "insideHalo": "rgba(232, 198, 130, 0.24)",
+    "sheetPaper": "#fbf7ee",
+    "sheetBorder": "rgba(168, 156, 118, 0.44)",
+    "sealChar": "花",
+    "seasonTag": "花朝 · 百花良辰",
+    "insidePoem": "金蝶戏芳菲，玉兰映佳人\n岁岁花朝节，年年意中人",
+    "insideCue": "轻触左侧金蝶 · 放飞鎏金花蝶",
+    "reaction": "hop",
+    "glowColor": "#ffe09a",
+    "fortunes": [
+      "✦ 花签 · 陌上花开，缓缓共行",
+      "✦ 花签 · 繁花满径，执手同赏芳菲",
+      "✦ 花签 · 四季常有花开，眼底常有笑意"
+    ]
+  }
+}

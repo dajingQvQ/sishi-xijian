@@ -1,0 +1,28 @@
+{
+  "title": "盛夏 · 荷风十里",
+  "greeting": "致浩伦与秋慧，",
+  "message": "接天莲叶，映日荷花。\n愿你们的爱如夏日清荷，\n洁白温润、亭亭如盖，\n执手同游人间盛景，岁岁并蒂莲开。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "black",
+  "sfxTheme": "lotus_pond",
+  "insideTheme": {
+    "insidePaper": "#e5f0ef",
+    "insideBorder": "rgba(86, 142, 138, 0.50)",
+    "insideInk": "rgba(48, 92, 90, 0.88)",
+    "insideHalo": "rgba(244, 186, 198, 0.28)",
+    "sheetPaper": "#f7fbfa",
+    "sheetBorder": "rgba(110, 158, 152, 0.45)",
+    "sealChar": "莲",
+    "seasonTag": "盛夏 · 荷风十里",
+    "insidePoem": "一池清风荷香远\n并蒂花开，温润如玉",
+    "insideCue": "轻触左侧莲花 · 滚落水晶露珠",
+    "reaction": "flare",
+    "glowColor": "#ffd6df",
+    "fortunes": [
+      "✦ 荷签 · 亭亭并蒂莲，岁岁长相依",
+      "✦ 荷签 · 荷风送香气，盛夏满心欢",
+      "✦ 荷签 · 心有清凉意，爱如玉露明"
+    ]
+  }
+}

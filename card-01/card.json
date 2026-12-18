@@ -1,0 +1,28 @@
+{
+  "title": "新婚大喜 · 佳偶天成",
+  "greeting": "致浩伦与秋慧，",
+  "message": "见字如面，喜从心来。\n两千多年前《诗经》里的古意，\n今天看见你们执手相望，\n忽然有了最具体的模样。\n新婚大喜，百年好合！",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "red",
+  "sfxTheme": "wedding",
+  "insideTheme": {
+    "insidePaper": "#f6eadb",
+    "insideBorder": "rgba(182, 52, 54, 0.45)",
+    "insideInk": "rgba(136, 32, 36, 0.85)",
+    "insideHalo": "rgba(218, 88, 72, 0.20)",
+    "sheetPaper": "#fbf4e6",
+    "sheetBorder": "rgba(196, 152, 82, 0.48)",
+    "sealChar": "囍",
+    "seasonTag": "新婚大喜 · 佳偶天成",
+    "insidePoem": "执子之手，与子偕老\n一纸红笺，永结同心",
+    "insideCue": "轻触左侧喜印 · 抽取今日缘分签",
+    "reaction": "spin",
+    "glowColor": "#ffca6e",
+    "fortunes": [
+      "✦ 缘分签 · 琴瑟在御，莫不静好",
+      "✦ 缘分签 · 山水一程，三生有幸",
+      "✦ 缘分签 · 佳偶天成，百年好合"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "title": "秋分 · 丹桂飘香",
+  "greeting": "致浩伦与秋慧，",
+  "message": "秋分昼夜均，人间好时节。\n指间金戒相扣，满树丹桂飘香。\n愿你们往后每一个金秋，\n都有银杏铺路，清风与爱同行。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "black",
+  "sfxTheme": "autumn_leaf",
+  "insideTheme": {
+    "insidePaper": "#f3e6d0",
+    "insideBorder": "rgba(176, 122, 54, 0.52)",
+    "insideInk": "rgba(104, 72, 34, 0.90)",
+    "insideHalo": "rgba(236, 182, 92, 0.28)",
+    "sheetPaper": "#fcf6ea",
+    "sheetBorder": "rgba(186, 136, 66, 0.48)",
+    "sealChar": "秋",
+    "seasonTag": "秋分 · 银杏丹桂",
+    "insidePoem": "金戒相扣许一生\n秋风扫过银杏路，满目皆金黄",
+    "insideCue": "轻触左侧银杏 · 吹落满卷秋金雨",
+    "reaction": "sway",
+    "glowColor": "#f4c058",
+    "fortunes": [
+      "✦ 秋签 · 满树丹桂香，一世皆安暖",
+      "✦ 秋签 · 银杏铺长路，岁岁并肩行",
+      "✦ 秋签 · 秋分好时节，爱意正丰盈"
+    ]
+  }
+}

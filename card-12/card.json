@@ -1,0 +1,28 @@
+{
+  "title": "冬至 · 岁寒灯火",
+  "greeting": "致帅气的浩伦，",
+  "message": "冬至夜最长，灯火最温柔。\n愿你在往后的人生山海里，\n顺境同看人间烟火，\n逆境时与秋慧互为屋檐与灯火，\n从青丝到白发，长灯不灭。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "gold",
+  "sfxTheme": "winter_lantern",
+  "insideTheme": {
+    "insidePaper": "#eaeef4",
+    "insideBorder": "rgba(76, 98, 134, 0.50)",
+    "insideInk": "rgba(38, 52, 78, 0.90)",
+    "insideHalo": "rgba(255, 198, 108, 0.30)",
+    "sheetPaper": "#f8fafc",
+    "sheetBorder": "rgba(182, 156, 102, 0.48)",
+    "sealChar": "灯",
+    "seasonTag": "冬至 · 岁寒灯火",
+    "insidePoem": "从青丝到白发\n仍是彼此眼中最温柔的那盏灯",
+    "insideCue": "轻触左侧宫灯 · 点亮岁寒长明灯",
+    "reaction": "sway",
+    "glowColor": "#ffc86a",
+    "fortunes": [
+      "✦ 灯火签 · 逆境互为屋檐与灯火",
+      "✦ 灯火签 · 冬至夜虽长，心灯永不灭",
+      "✦ 灯火签 · 红梅映白雪，青丝到白头"
+    ]
+  }
+}

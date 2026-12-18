@@ -1,0 +1,28 @@
+{
+  "title": "七夕 · 鹊桥星河",
+  "greeting": "致浩伦与秋慧，",
+  "message": "金风玉露一相逢，便胜却人间无数。\n喜鹊衔星来贺，银河倾洒温柔。\n愿你们朝朝暮暮相守，\n把每一个平凡夜晚都过成七夕。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "gold",
+  "sfxTheme": "qixi_star",
+  "insideTheme": {
+    "insidePaper": "#eaedf5",
+    "insideBorder": "rgba(74, 92, 146, 0.50)",
+    "insideInk": "rgba(38, 52, 96, 0.90)",
+    "insideHalo": "rgba(232, 198, 118, 0.30)",
+    "sheetPaper": "#f8f9fc",
+    "sheetBorder": "rgba(186, 156, 88, 0.50)",
+    "sealChar": "星",
+    "seasonTag": "七夕 · 鹊桥星河",
+    "insidePoem": "银汉迢迢星作桥\n两情若是久长时，朝朝暮暮皆良宵",
+    "insideCue": "轻触左侧弯月 · 点亮鹊桥星河",
+    "reaction": "flare",
+    "glowColor": "#ffe494",
+    "fortunes": [
+      "✦ 星签 · 所念皆星河，星河皆是你",
+      "✦ 星签 · 鹊桥仙影，岁岁朝朝相守",
+      "✦ 星签 · 金风玉露，胜却人间无数"
+    ]
+  }
+}

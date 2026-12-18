@@ -1,0 +1,28 @@
+{
+  "title": "元宵 · 满城灯火",
+  "greeting": "致浩伦与秋慧，",
+  "message": "火树银花合，上元灯火明。\n天灯徐徐升起，碗中汤圆甜暖。\n愿你们顺境时同看人间烟火，\n从青丝到白发，仍是彼此眼中最温柔的那盏灯。\n新婚大喜，百年好合！",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "red",
+  "sfxTheme": "lantern_festival",
+  "insideTheme": {
+    "insidePaper": "#f4edf6",
+    "insideBorder": "rgba(148, 72, 112, 0.48)",
+    "insideInk": "rgba(84, 38, 68, 0.90)",
+    "insideHalo": "rgba(255, 192, 104, 0.32)",
+    "sheetPaper": "#fbf7fc",
+    "sheetBorder": "rgba(196, 152, 86, 0.50)",
+    "sealChar": "圆",
+    "seasonTag": "元宵 · 满城灯火",
+    "insidePoem": "顺境同看人间烟火\n天灯寄愿，人月两圆",
+    "insideCue": "轻触左侧孔明灯 · 放飞天灯看烟火",
+    "reaction": "rise",
+    "glowColor": "#ffbe64",
+    "fortunes": [
+      "✦ 天灯签 · 顺境时同看人间烟火",
+      "✦ 天灯签 · 满城灯火，不及回眸见你",
+      "✦ 天灯签 · 人月两圆，新婚大喜，百年好合"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "title": "清明 · 细雨屋檐",
+  "greeting": "致浩伦与秋慧，",
+  "message": "愿你们往后的日子：\n有风有雨时有屋檐，\n纵使江南春雨淅沥，\n抬头便见彼此眼里最安稳的晴天。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "black",
+  "sfxTheme": "rain_eaves",
+  "insideTheme": {
+    "insidePaper": "#e4ede8",
+    "insideBorder": "rgba(96, 132, 122, 0.50)",
+    "insideInk": "rgba(56, 84, 78, 0.88)",
+    "insideHalo": "rgba(156, 196, 188, 0.28)",
+    "sheetPaper": "#f6faf7",
+    "sheetBorder": "rgba(116, 150, 140, 0.44)",
+    "sealChar": "檐",
+    "seasonTag": "清明 · 细雨屋檐",
+    "insidePoem": "有风有雨时有屋檐\n一伞相倾，岁岁安澜",
+    "insideCue": "轻触左侧油纸伞 · 听檐下细雨声",
+    "reaction": "spin",
+    "glowColor": "#b8e6dd",
+    "fortunes": [
+      "✦ 雨笺 · 纵有骤雨斜风，归来总有屋檐",
+      "✦ 雨笺 · 江南烟雨微凉，并肩撑伞便暖",
+      "✦ 雨笺 · 听雨落青瓦，看灯照佳人"
+    ]
+  }
+}

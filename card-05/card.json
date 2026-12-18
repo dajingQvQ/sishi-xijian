@@ -1,0 +1,28 @@
+{
+  "title": "立夏 · 绿荫清茶",
+  "greeting": "致浩伦与秋慧，",
+  "message": "立夏风清，绿竹生凉。\n愿你们往后的三餐四季：\n有粥有茶时有欢笑，\n柴米油盐里藏着最长情的浪漫。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "black",
+  "sfxTheme": "tea_bamboo",
+  "insideTheme": {
+    "insidePaper": "#e7efe0",
+    "insideBorder": "rgba(96, 134, 98, 0.50)",
+    "insideInk": "rgba(56, 86, 60, 0.88)",
+    "insideHalo": "rgba(182, 208, 152, 0.28)",
+    "sheetPaper": "#f8faf3",
+    "sheetBorder": "rgba(116, 152, 114, 0.45)",
+    "sealChar": "茶",
+    "seasonTag": "立夏 · 绿荫清茶",
+    "insidePoem": "有粥有茶时有欢笑\n绿竹微风，慢煮光阴",
+    "insideCue": "轻触左侧青瓷茶盏 · 升起袅袅茶香",
+    "reaction": "flare",
+    "glowColor": "#e8d696",
+    "fortunes": [
+      "✦ 茶笺 · 一碗温粥，半盏清茶，满室欢笑",
+      "✦ 茶笺 · 绿荫听竹，慢煮人间好时节",
+      "✦ 茶笺 · 寻常烟火，因身旁有你而甘甜"
+    ]
+  }
+}

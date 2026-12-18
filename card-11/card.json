@@ -1,0 +1,28 @@
+{
+  "title": "小雪 · 围炉暖粥",
+  "greeting": "致浩伦与秋慧，",
+  "message": "绿蚁新醅酒，红泥小火炉。\n小雪轻落，柿柿如意，\n愿你们有粥有茶时满室欢笑，\n严寒冬日里，永远有彼此温热的怀抱。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "black",
+  "sfxTheme": "hearth_snow",
+  "insideTheme": {
+    "insidePaper": "#efe3d4",
+    "insideBorder": "rgba(168, 96, 60, 0.50)",
+    "insideInk": "rgba(108, 58, 36, 0.90)",
+    "insideHalo": "rgba(255, 174, 92, 0.30)",
+    "sheetPaper": "#fbf5ec",
+    "sheetBorder": "rgba(182, 118, 76, 0.46)",
+    "sealChar": "暖",
+    "seasonTag": "小雪 · 围炉暖粥",
+    "insidePoem": "红泥小火炉，暖粥温清茶\n窗外落小雪，屋里柿柿甜",
+    "insideCue": "轻触左侧暖炉 · 添柴噼啪炉火旺",
+    "reaction": "flare",
+    "glowColor": "#ffa848",
+    "fortunes": [
+      "✦ 暖炉签 · 炉火正温，柿柿皆如意",
+      "✦ 暖炉签 · 有粥有茶，满室尽欢笑",
+      "✦ 暖炉签 · 岁寒不觉冷，因有身边人"
+    ]
+  }
+}

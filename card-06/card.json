@@ -1,0 +1,28 @@
+{
+  "title": "端午 · 艾香安康",
+  "greeting": "浩伦、秋慧安康：",
+  "message": "粽叶飘香，菖蒲拂槛。\n愿你们岁岁平安，年年“粽”意，\n把满心欢喜系成同心结，\n往后余生，皆是吉日良辰。",
+  "signature": "",
+  "font": "hand-zh",
+  "ink": "gold",
+  "sfxTheme": "dragon_boat",
+  "insideTheme": {
+    "insidePaper": "#e7efe9",
+    "insideBorder": "rgba(56, 108, 86, 0.50)",
+    "insideInk": "rgba(38, 76, 62, 0.90)",
+    "insideHalo": "rgba(116, 178, 146, 0.26)",
+    "sheetPaper": "#f7fbf7",
+    "sheetBorder": "rgba(182, 152, 86, 0.48)",
+    "sealChar": "安",
+    "seasonTag": "端午 · 艾香安康",
+    "insidePoem": "五彩长命缕，艾叶满堂香\n年年“粽”意，岁岁安康",
+    "insideCue": "轻触左侧香囊 · 摇响祈福吉音",
+    "reaction": "sway",
+    "glowColor": "#98deb6",
+    "fortunes": [
+      "✦ 端午签 · 岁岁平安，万事皆“粽”意",
+      "✦ 端午签 · 艾香绕屋檐，同心永安澜",
+      "✦ 端午签 · 良辰吉日，福禄绵长"
+    ]
+  }
+}
