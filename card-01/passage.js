@@ -17,12 +17,12 @@ export function passage(renderer, canvas) {
       void main() {
         st=uv;
         vec2 pt=position.xy;
-        float yaw=0.72*amount;
-        float w=1.0 + sign(travel)*pt.x*yaw*.19;
-        pt*=1.0-.13*amount;
+        float yaw=0.84*amount;
+        float w=1.0 + sign(travel)*pt.x*yaw*.22;
+        pt*=1.0-.21*amount;
         pt.x*=cos(yaw);
-        pt.y+=.05*amount + pt.x*sign(travel)*.074*amount;
-        pt.x-=travel*amount;
+        pt.y+=.072*amount*(1.0-.32*amount) + pt.x*sign(travel)*.068*amount;
+        pt.x-=travel*(.86*amount + .22*amount*amount);
         gl_Position=vec4(pt,0.,w);
       }`,
     fragmentShader:`
@@ -31,7 +31,8 @@ export function passage(renderer, canvas) {
       uniform sampler2D paper;
       void main() {
         vec4 sampleColor = texture2D(paper,st);
-        float dissolve = smoothstep(.43, .985, amount);
+        float dissolve = smoothstep(.05, .82, amount);
+        sampleColor.rgb += sampleColor.a * vec3(.055, .042, .02) * sin(amount * 3.14159);
         gl_FragColor=sampleColor*(1.0-dissolve);
       }`
   });

@@ -1,30 +1,77 @@
-import { heartWelcome } from './heart.js?v=40';
-import { foldedPaper } from './paper3d.js?v=40';
-import { createSfx } from './sfx.js?v=40';
-import { assetShelf, folderFor } from './assets.js?v=40';
-import { bindDock } from './dock.js?v=40';
-import { paperAir } from './petals.js?v=40';
+import { heartWelcome } from './heart.js?v=42';
+import { foldedPaper } from './paper3d.js?v=42';
+import { createSfx } from './sfx.js?v=42';
+import { assetShelf, folderFor } from './assets.js?v=42';
+import { bindDock } from './dock.js?v=42';
+import { paperAir } from './petals.js?v=42';
+import { coverGlide } from './glide.js?v=42';
+import { createFinale } from './finale.js?v=42';
 
 const $ = selector=>document.querySelector(selector);
 const main=$('main'), stage=$('#stage'), proof=$('.proof'), splash=$('#splash');
 const paper=$('canvas'), retry=$('#retry-3d');
-const toggle=$('#toggle'), read=$('#read'), recenter=$('#recenter');
+const toggle=$('#toggle'), read=$('#read'), recenter=$('#recenter'), focusBtn=$('#focus-page');
 const surprise=$('#surprise'), toast=$('#fortune-toast'), statusLine=$('#status');
+const chapterNote=$('#chapter-note'), finaleEntry=$('#finale-entry');
 const reader=$('#reader'), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const CHAPTERS=['壹','贰','叁','肆','伍','陆','柒','捌','玖','拾','拾壹','拾贰 · 独寄浩伦','拾叁 · 偏爱秋慧','拾肆 · 团圆'];
+const WASHES={
+  'card-01':['#f4b8a472','#fde5b294'],'card-02':['#fbd0d385','#ffe9cf8c'],'card-03':['#fad2c880','#fdebbe8e'],
+  'card-04':['#c6e2db82','#e2f0e488'],'card-05':['#cae4d482','#e9f2d88a'],'card-06':['#c2dfd680','#f4e6be88'],
+  'card-07':['#c5e5df84','#e6f4ec8c'],'card-08':['#d6d5f286','#fae3bd8a'],'card-09':['#dad6ef82','#fce2b494'],
+  'card-10':['#fae0ae8e','#f7d5b282'],'card-11':['#f8cfb886','#fde4be8c'],'card-12':['#d8daf082','#fbd9b48c'],
+  'card-13':['#f6baa87c','#fde2ac96'],'card-14':['#e2d2ee86','#fde1b494']
+};
 const links=Array.from(document.querySelectorAll('.mini'));
 const ids=links.map(a=>a.dataset.card);
+const glide=coverGlide(stage,paper,links,reduced,main.dataset.version);
 const cache=assetShelf();
 const sfx=createSfx('wedding',$('#music-toggle'));
 const air=paperAir($('.petals'),reduced);
-const engine=import('./album.js?v=40');
-const dock=bindDock(links,choose,reduced);
-const resetGestures=bindStage();
+const engine=import('./album.js?v=42');
 let album,scene,open=false,fortunes=[],index=0,timer,noticeTimer;
 let currentPrint=null;
 let current=-1, generation=0, warmTimer, flat=false, entered=false, restored=false;
+let flipPending=false, greetPending=false, focusMode=0;
 const direct=/\/card-\d\d\/(?:index\.html)?$/.test(location.pathname);
 
+const finale=createFinale($('#finale'),reduced,{
+  sfx,
+  onBack(){
+    delete main.dataset.finale;
+    if(!reader.open){album?.pause(false);air.pause(false);}
+  },
+  onRestart(){
+    delete main.dataset.finale;
+    album?.pause(false);air.pause(false);
+    dock.move(0,1);
+  },
+  onSelect(targetIdx){
+    delete main.dataset.finale;
+    album?.pause(false);air.pause(false);
+    dock.move(targetIdx,targetIdx>=current?1:-1);
+  }
+});
+function openFinale() {
+  if(!entered) return;
+  if(reader.open) reader.close();
+  hideFortune();
+  main.dataset.finale='true';
+  album?.pause(true);air.pause(true);
+  finale.open();
+}
+const dock=bindDock(links,choose,reduced,openFinale);
+const resetGestures=bindStage();
 
+
+function syncFocusLabel() {
+  if(!focusBtn) return;
+  const label=focusMode===1?'赏雕':focusMode===-1?'全景':'推近';
+  const full=focusMode===1?'推近欣赏左侧立体纸雕':focusMode===-1?'回到双页全景':'推近阅读右侧手写贺词';
+  focusBtn.textContent=label;
+  focusBtn.title=full;
+  focusBtn.setAttribute('aria-label',full);
+}
 function syncControls() {
   main.dataset.open=String(open);
   $('#letter').hidden=!open;
@@ -33,7 +80,13 @@ function syncControls() {
   toggle.querySelector('span').textContent=open?'合上':'翻开';
   read.hidden=!open;
   surprise.hidden=!open||!scene||!fortunes.length;
+  if(focusBtn) {
+    focusBtn.hidden=!open||!scene?.setFocus;
+    if(!open) focusMode=0;
+    syncFocusLabel();
+  }
   $('#card-name').hidden=!surprise.hidden;
+  if(finaleEntry) finaleEntry.hidden=!surprise.hidden || current!==ids.length-1;
   recenter.disabled=!scene || !scene.isTurned();
   retry.hidden=!flat||open||!!scene;
 }
@@ -44,6 +97,13 @@ function hideFortune() {
 }
 function flip() {
   if(toggle.disabled) return;
+  if(dock.index!==current) {
+    flipPending=!flipPending;
+    toggle.classList.toggle('queued',flipPending);
+    return;
+  }
+  album?.interact();
+  glide.finish();
   if(open && (document.activeElement===read||document.activeElement===surprise)) toggle.focus();
   open=!open;
   hideFortune();
@@ -52,7 +112,7 @@ function flip() {
   scene?.setOpen(open);
   syncControls();
   $('.writing').scrollTop=0;
-  if(open) {sfx.playOpen();air.celebrate();}
+  if(open) {sfx.playOpen();air.celebrate(.58);}
   else {
     sfx.playClose();
     if(restored)recover3D();
@@ -100,6 +160,7 @@ function wireControls() {
     if(flat||!album)return;
     generation++;
     clearTimeout(warmTimer);
+    glide.reset();
     album.dispose();album=null;scene=null;flat=true;
     resetGestures();hideFortune();
     if(current<0){choose(dock.index);return;}
@@ -111,7 +172,11 @@ function wireControls() {
     if(!scene)notice('正在恢复立体效果，可继续翻阅');
   });
   paper.addEventListener('webglcontextrestored',()=>{restored=true;recover3D();});
-  document.addEventListener('visibilitychange',()=>{if(entered&&!document.hidden&&(!scene||restored))recover3D();});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden || !entered)return;
+    if(!scene||restored)recover3D();
+    else if(current===dock.index)prepareNeighbours(current,1);
+  });
   retry.addEventListener('click',recover3D);
   toggle.addEventListener('click',flip);
   read.addEventListener('click',showReader);
@@ -128,10 +193,31 @@ function wireControls() {
   surprise.addEventListener('click',()=>{
     if(open && scene?.surprise()) showFortune();
   });
+  focusBtn?.addEventListener('click',()=>{
+    if(!open||!scene?.setFocus) return;
+    focusMode=focusMode===0?1:focusMode===1?-1:0;
+    scene.setFocus(focusMode);
+    syncFocusLabel();
+  });
+  finaleEntry?.addEventListener('click',openFinale);
   document.addEventListener('keydown',event=>{
     if(!entered||!splash.hidden||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||reader.open||event.repeat) return;
+    if(finale.isOpen()) {
+      if(event.key==='Escape'||event.key==='ArrowLeft') {
+        event.preventDefault();
+        finale.close();delete main.dataset.finale;
+        album?.pause(false);air.pause(false);
+      } else if(event.key==='ArrowRight'||event.key==='Home'||event.key==='Enter'||event.code==='Space') {
+        event.preventDefault();
+        finale.close();delete main.dataset.finale;
+        album?.pause(false);air.pause(false);
+        dock.move(0,1);
+      }
+      return;
+    }
     if(event.key==='Escape') {
       if(toast.classList.contains('show')) hideFortune();
+      else if(focusMode!==0 && scene?.setFocus) {focusMode=0;scene.setFocus(0);syncFocusLabel();}
       else if(scene?.isTurned()) recenter.click();
       else if(open) flip();
     } else if(event.key==='ArrowLeft'||event.key==='ArrowRight') {
@@ -153,6 +239,8 @@ function wireControls() {
     if(event.persisted) {album?.pause(true);air.pause(true);return;}
     generation++;
     clearTimeout(warmTimer);
+    glide.reset();
+    finale.dispose();
     cache.clear();
     album?.dispose();
     if(scene?.css3d)scene.dispose();
@@ -172,7 +260,7 @@ function bindStage() {
   let moving=null, pointerFrame=0;
   const sendPointer = () => {
     pointerFrame=0;
-    if(moving===scene && scene && !open) scene.setPointer(lastX,lastY,true,vx,vy);
+    if(moving===scene && scene) scene.setPointer(lastX,lastY,true,vx,vy);
     moving=null;
   };
   const clearPointer=()=>{
@@ -208,7 +296,7 @@ function bindStage() {
         recenter.disabled = !scene.isTurned();
       }
     }
-    if (!reduced.matches && !open && (drag || event.pointerType === 'mouse')) {
+    if (!reduced.matches && (drag || event.pointerType === 'mouse')) {
       moving=scene;
       if(!pointerFrame) pointerFrame=requestAnimationFrame(sendPointer);
     }
@@ -219,7 +307,7 @@ function bindStage() {
     drag = null;
     const now = performance.now();
     const x = event.clientX, y = event.clientY;
-    if (event.pointerType !== 'mouse' || open) resetPointer();
+    if (event.pointerType !== 'mouse') resetPointer();
     if (prev.moved || Math.hypot(x-prev.x,y-prev.y) >= 7) {
       if (reduced.matches || now-lastT > 85) vx = vy = 0;
       const speed = Math.hypot(vx, vy);
@@ -229,6 +317,7 @@ function bindStage() {
       return;
     }
     if (now-prev.time > 650) return;
+    if(dock.index!==current){flip();return;}
     if (open && scene?.tapInside(x,y)) {
       showFortune();
     } else if (open && scene?.hitLetter(x,y)) {
@@ -266,6 +355,7 @@ function applyCard(i,card,direction) {
   const theme=card.insideTheme;
   const caption=$('#card-name');
   document.title=card.title+' · 四时喜笺';
+  if(chapterNote) chapterNote.textContent=CHAPTERS[i]||String(i+1);
   caption.querySelector('h2').textContent=card.title;
   caption.setAttribute('aria-label',card.title);
   if(direction && !reduced.matches) {
@@ -291,6 +381,8 @@ function applyCard(i,card,direction) {
   main.style.setProperty('--border',theme.insideBorder);
   main.style.setProperty('--sheet',theme.sheetPaper);
   main.style.setProperty('--tint',theme.glowColor);
+  const wash=WASHES[ids[i]];
+  if(wash){main.style.setProperty('--wash-a',wash[0]);main.style.setProperty('--wash-b',wash[1]);}
   main.dataset.card=ids[i];
   main.dataset.renderer=scene?.css3d?'css3d':scene?'webgl':'flat';
   proof.alt=card.title+' · 纸雕贺卡封面';
@@ -305,37 +397,43 @@ function reveal() {
   entered=true;
   main.inert=false;
   main.dataset.ready='true';
-  // The first complete GPU frame is already on screen. On compact displays
-  // let the compositor handle the landing before starting the idle loop.
-  if(matchMedia('(max-width:740px)').matches&&!reduced.matches) {
-    const resume=()=>{
-      window.removeEventListener('pointerdown',resume);
-      if(!reader.open)album?.pause(false);
-    };
-    window.addEventListener('pointerdown',resume,{once:true});
-    setTimeout(resume,900);
-  }else album?.pause(false);
+  album?.pause(false);
+  if(scene?.greetEntry) scene.greetEntry();
+  else greetPending=true;
   air.pause(false);
   air.celebrate(.65);
   if(flat&&!scene)recover3D();
-  else if(current>=0) prepareNeighbours(current,1);
 }
+const at=(i,delta)=>ids[(i+delta+ids.length)%ids.length];
 function prepareNeighbours(i,direction) {
-  if(navigator.connection?.saveData || flat) return;
+  if(navigator.connection?.saveData || flat || document.hidden) return;
+  clearTimeout(warmTimer);
+  const ticket=generation;
   const priority=direction||1;
-  const neighbours=[ids[(i+priority+ids.length)%ids.length]];
+  const neighbours=[at(i,priority),at(i,-priority)];
   album?.keep(neighbours);
   cache.keep([ids[i],...neighbours]);
-  const warm=async n=>{
-    if(current!==i || document.hidden || dock.index!==i) return;
+  const here=()=>ticket===generation && current===i && !document.hidden && dock.index===i;
+  const warm=async (id,n)=>{
+    glide.prefetch(id);
     try {
-      const assets=await cache.get(neighbours[n],true);
-      if(current===i && dock.index===i && !document.hidden && !matchMedia('(max-width:680px)').matches) {
-        album?.prime(assets,n);
-      }
+      const assets=await cache.get(id,true);
+      if(here())album?.prime(assets,n);
     } catch { /* A real selection can retry a failed prediction. */ }
   };
-  warmTimer=setTimeout(()=>warm(0),splash.hidden?470:2240);
+  // Start while the swans are still entering. Keep only compressed bytes
+  // beyond the two adjacent scenes, one low-priority transfer at a time.
+  warmTimer=setTimeout(async()=>{
+    if(!here())return;
+    await Promise.all(neighbours.map(warm));
+    if(!here()||/2g|3g/.test(navigator.connection?.effectiveType||''))return;
+    const max=navigator.connection?.type==='cellular'?3:ids.length-2;
+    for(let d=2;d<=max && here();d++){
+      const id=at(i,d*priority);
+      if(d<=3)glide.prefetch(id);
+      await cache.prefetch(id);
+    }
+  },0);
 }
 
 // Late decodes can fill the three-item shelf, never the on-screen title or
@@ -343,9 +441,16 @@ function prepareNeighbours(i,direction) {
 async function choose(i,direction=0,restore=false) {
   const stamp=performance.now(),token=++generation;
   clearTimeout(warmTimer);
+  if(finale.isOpen()){finale.close();delete main.dataset.finale;if(entered){album?.pause(false);air.pause(false);}}
+  glide.reset();
+  focusMode=0;
+  flipPending=false;
+  toggle.classList.remove('queued');
   album?.cancel();
   dock.mark(i,current<0);
   if(current===i&&!restore) {
+    syncControls();
+    $('#card-name').querySelector('h2').textContent=links[i].dataset.title;
     if(scene?.isTurned()) recenter.click();
     notice('');
     prepareNeighbours(i,direction);
@@ -353,7 +458,22 @@ async function choose(i,direction=0,restore=false) {
   }
   dock.busy();
   notice('');
-  album?.anticipate(direction);
+  const id=ids[i];
+  const switching=current>=0 && !restore && i!==current;
+  const ready=album?.ready(id);
+  const preview=switching && !flat && !ready && glide.start(id,direction);
+  if(switching) {
+    const keep=[id,at(i,1),at(i,-1)];
+    cache.keep(keep);
+    album?.keep(keep);
+    read.hidden=surprise.hidden=true;
+    $('#card-name').hidden=false;
+    $('#card-name').querySelector('h2').textContent=links[i].dataset.title;
+    toggle.querySelector('span').textContent='翻开';
+    toggle.setAttribute('aria-label','翻开贺卡');
+    main.dataset.open='false';
+  }
+  if(!preview)album?.anticipate(direction);
   if(reader.open) reader.close();
   if(current>=0&&!restore) sfx.turnPage();
   if(open) hideFortune();
@@ -363,7 +483,7 @@ async function choose(i,direction=0,restore=false) {
   let card,print;
   try {
     // Coalesce very quick adjacent selections before starting expensive work.
-    if(current>=0 && !album?.ready(ids[i])) await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(current>=0 && !ready) await new Promise(resolve=>requestAnimationFrame(resolve));
     if(token!==generation) return;
     const images=cache.get(ids[i],false,value=>card=value);
     const [assets,api]=await Promise.all([images,engine]);
@@ -389,8 +509,7 @@ async function choose(i,direction=0,restore=false) {
     }
     if(useWebGL) {
       if(!album) album=api.createAlbum(paper,reduced);
-      album.keep([ids[i]]);
-      const next=await album.present(assets,direction,stamp,()=>i===current && open);
+      const next=await album.present(assets,preview?0:direction,stamp,()=>i===current && open);
       if(token!==generation || !next) return;
       resetGestures();
       if(scene?.css3d)scene.dispose();
@@ -401,18 +520,30 @@ async function choose(i,direction=0,restore=false) {
       scene=next;
     }
     currentPrint=print;
+    if(preview)glide.commit();
     notice('');
-    applyCard(i,card,direction);
-    if(entered)prepareNeighbours(i,direction);
-    else album?.pause(true);
+    applyCard(i,card,switching?0:direction);
+    if(greetPending && scene?.greetEntry){greetPending=false;scene.greetEntry();}
+    if(!entered)album?.pause(true);
+    prepareNeighbours(i,direction);
+    if(flipPending) {
+      flipPending=false;
+      toggle.classList.remove('queued');
+      flip();
+    }
   } catch(error) {
     if(token!==generation) return;
+    glide.reset();
+    toggle.classList.remove('queued');
+    flipPending=false;
     album?.cancel();
     if(restore) {
       album?.dispose();album=null;flat=true;
       if(!scene)notice('暂未恢复立体效果，可继续阅读');
     } else if(current>=0) {
       dock.mark(current);
+      $('#card-name').querySelector('h2').textContent=links[current].dataset.title;
+      syncControls();
       notice('这张暂未载入，轻点缩略图重试');
       console.warn('Card unavailable',error);
     } else if(card) {
@@ -454,5 +585,13 @@ if(location.protocol==='file:') {
     ripple.animate([{transform:'scale(.1)',opacity:.9},{transform:'scale(1)',opacity:0}],
       {duration:900,easing:'cubic-bezier(.12,.62,.23,1)'});
   });
+  let gyroX=0,gyroY=0;
+  window.addEventListener?.('deviceorientation',e=>{
+    if(placid()||e.gamma==null||e.beta==null)return;
+    const tx=Math.max(-.26,Math.min(.26,e.gamma/42));
+    const ty=Math.max(-.22,Math.min(.22,(e.beta-46)/45));
+    gyroX+=.09*(tx-gyroX);gyroY+=.09*(ty-gyroY);
+    scene?.setTilt?.(gyroX,gyroY);
+  },{passive:true});
   choose(target>=0?target:dock.index);
 }

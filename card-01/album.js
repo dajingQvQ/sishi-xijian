@@ -1,4 +1,4 @@
-import { createScene, createStudio } from './scene.js?v=40';
+import { createScene, createStudio } from './scene.js?v=42';
 
 // One visible renderer, one active binding and one RAF for the whole book.
 // An unfinished load is never allowed to take control after a newer request.
@@ -24,7 +24,11 @@ export function createAlbum(canvas,reduced) {
     owners.delete(view);
     try {view.dispose();} finally {assets.release();}
   }
-  const limit=1;
+  // Keep the two directions ready. Small-memory devices retain one GPU
+  // neighbour, but both compressed files stay hot in the asset shelf.
+  const limit=navigator.deviceMemory && navigator.deviceMemory<=2 ? 1 : 2;
+  let wanted=[];
+  let interactionUntil=0;
   const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
   let requested=null;
   // Nothing speculative joins the animation loop. Split surface drawing and
@@ -36,24 +40,29 @@ export function createAlbum(canvas,reduced) {
       let sliceStart=performance.now();
       const pause=async()=>{
         if(cancelled()) return;
-        // On a slow GPU, waiting for a complete frame between every pair
-        // of paper layers delays a tap. Yield only after a busy CPU slice.
-        if(!job.background && compact.matches) {
-          if(performance.now()-sliceStart<6) return;
-          await new Promise(resolve=>setTimeout(resolve,0));
-          sliceStart=performance.now();
-        } else if(job.background && window.requestIdleCallback) {
-          await new Promise(resolve=>window.requestIdleCallback(resolve,{timeout:48}));
-        } else await paint();
+        // Give a flip its frame budget. A foreground selection can promote
+        // its already-running job without waiting for the idle queue.
+        while(job.background && !cancelled() && !document.hidden &&
+          (performance.now()<interactionUntil || (!paused && active?.isTurning?.()))) {
+          await paint();
+        }
+        if(cancelled())return;
+        if(performance.now()-sliceStart<(job.background?2.5:5))return;
+        if(job.background && window.requestIdleCallback) {
+          await new Promise(resolve=>window.requestIdleCallback(resolve,{timeout:34}));
+        } else await new Promise(resolve=>setTimeout(resolve,0));
+        sliceStart=performance.now();
       };
       assets.retain();
       let view;
       try {
+        if(job.background) await pause();
+        if(cancelled()){assets.release();return null;}
         view=await createScene(canvas,assets.card,{
           studio,assets,prepare:true,breathe:active ? pause : null
         });
         owners.set(view,assets);
-        if(active && !cancelled() && !compact.matches) await view.upload(cancelled,pause);
+        if(!cancelled()) await view.upload(cancelled,pause);
         if(cancelled()) {retire(view);return null;}
         job.view=view;
         return view;
@@ -69,12 +78,13 @@ export function createAlbum(canvas,reduced) {
     retire(job.view);
   }
   function keep(ids) {
+    wanted=ids;
     for(const [id,job] of staged) if(!ids.includes(id)){
       staged.delete(id); discard(job);
     }
   }
   function prime(assets,rank) {
-    if(disposed || paused || staged.has(assets.id) || rank>=limit || staged.size>=limit) return;
+    if(disposed || staged.has(assets.id) || rank>=limit || staged.size>=limit) return;
     const job=build(assets,true);
     staged.set(assets.id,job);
     job.promise.catch(()=>{
@@ -136,7 +146,7 @@ export function createAlbum(canvas,reduced) {
     }
     // Reuse the ordinary outgoing frame. Capturing and drawing the new
     // volume on separate repaints avoids two lit scenes on the same frame.
-    const capturing=pending && active && !reduced.matches && !compact.matches && pending.dir && !pending.captured;
+    const capturing=pending && active && !reduced.matches && pending.dir && !pending.captured;
     if(pending && !capturing) {
       const next=pending; pending=null;
       const old=active;
@@ -149,7 +159,11 @@ export function createAlbum(canvas,reduced) {
       version++;
       cost=Math.round(performance.now()-next.timestamp);
       source=next.source;
-      retire(old);
+      const oldId=owners.get(old)?.id;
+      if(oldId && wanted.includes(oldId) && !staged.has(oldId) && staged.size<limit) {
+        // A reversal should cost one activation, not a second scene build.
+        staged.set(oldId,{view:old,promise:Promise.resolve(old)});
+      } else retire(old);
       next.resolve(active);
       if (cold) {
         layoutTime=time+48;
@@ -160,7 +174,7 @@ export function createAlbum(canvas,reduced) {
       if(capturing) {
         turns.capture(pending.dir);
         pending.captured=time;
-      } else if(layoutTime && time>=layoutTime && !reduced.matches && !compact.matches) {
+      } else if(layoutTime && time>=layoutTime && !reduced.matches && !active.isTurning?.()) {
         turns.prepare();
         layoutTime=0;
       }
@@ -170,12 +184,13 @@ export function createAlbum(canvas,reduced) {
     if(active) wake();
   }
   function render(time) {
-    const t=reduced.matches?1:Math.min(1,(time-start)/640);
-    const slip=t===1 ? 0 : 5.55*t*(1-t)**3 * Math.cos(t*3.4);
+    const t=reduced.matches?1:Math.max(0,Math.min(1,(time-start)/520));
+    const u=1-t;
+    const slip=t===1 ? 0 : (compact.matches?.76:.94)*u*u*(.68+.32*u);
     const dt=last ? Math.max(0,Math.min(50,time-last)) : 0;
-    drift=reduced.matches ? 0 : drift+(lead-drift)*(1-Math.exp(-dt*.012));
+    drift=reduced.matches ? 0 : drift+(lead-drift)*(1-Math.exp(-dt*.013));
     active.frame(time,dir*slip+drift);
-    if(dir && t<.76 && !compact.matches) turns.draw(t/.76);
+    if(dir && t<.74) turns.draw(t/.74);
   }
   function cancel() {
     lead=0;
@@ -187,7 +202,8 @@ export function createAlbum(canvas,reduced) {
   }
   return {
     cancel,keep,prime,
-    anticipate(direction) {lead=-direction*.083;},
+    interact() {interactionUntil=performance.now()+390;},
+    anticipate(direction) {lead=-direction*.16;},
     ready(id) {return !!staged.get(id)?.view;},
     pause(state) {paused=state;resetMeter();if(!paused)wake();},
     async present(assets,direction,timestamp,readOpen=()=>false) {

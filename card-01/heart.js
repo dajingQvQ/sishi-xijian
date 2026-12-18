@@ -1,4 +1,4 @@
-import { makeLagoon } from './lagoon.js?v=40';
+import { makeLagoon } from './lagoon.js?v=42';
 
 const {min,max,sin,cos,PI,exp}=Math;
 const clamp=x=>min(1,max(0,x));
@@ -98,8 +98,8 @@ export function heartWelcome(root,reduced,enter,sfx) {
     if(done||leaving>=0)return;
     sfx.setMuted(audible);
     if(audible){soundState(false);return;}
-    if(!reduced.matches&&time>.85)rewind(e);
-    else soundState(sfx.startSwim(reduced.matches?0:time));
+    if(!reduced.matches&&!formed&&time>.85)rewind(e);
+    else soundState(sfx.startSwim(reduced.matches?0:formed?2.22:time));
   }
   function resize(){
     const w=max(1,root.clientWidth),h=max(1,root.clientHeight);

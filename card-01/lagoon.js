@@ -74,36 +74,35 @@ function lace(c,offset,bend=0){
   c.closePath();
 }
 function silk(c){
-  // Layer transparent pigments only when the viewport changes. No per-frame blur.
+  // Layer translucent watercolor blush & fine spun-gold filigree threads matching swan linework.
   const ink=gradient(c.createLinearGradient(-290,-310,210,337),
-    [0,'#e97779'],[.27,'#c8314c'],[.5,'#ffad71'],[.68,'#ee7270'],[1,'#c33252']);
+    [0,'#f2aaa6'],[.27,'#e5868a'],[.5,'#f8cfa4'],[.68,'#efa19a'],[1,'#e2838c']);
   const gold=gradient(c.createLinearGradient(-370,-260,385,260),
-    [0,'#b67730'],[.13,'#fff9cc'],[.24,'#d29946'],[.37,'#ffefb7'],[.54,'#b77323'],
-    [.68,'#fff9cb'],[.84,'#bd772e'],[1,'#ffe2a1']);
+    [0,'#be843b'],[.13,'#fffbe0'],[.24,'#d9a556'],[.37,'#fff4ca'],[.54,'#c08032'],
+    [.68,'#fffbe0'],[.84,'#c6853c'],[1,'#ffebb8']);
   lace(c,0);
   c.fillStyle=gradient(c.createLinearGradient(0,-298,0,308),
-    [0,'#f3968f38'],[.33,'#f6ac9136'],[.65,'#ffe6ac38'],[1,'#f1928366']);
+    [0,'#f8bab424'],[.36,'#fad0b822'],[.68,'#fff0ca26'],[1,'#f5b0a33b']);
   c.fill();
   c.lineJoin='round';c.lineCap='round';c.strokeStyle=ink;
-  for(let i=37;i>0;i--){
-    c.lineWidth=i*4.8;c.globalAlpha=.002+.069*exp(-i*.105);c.stroke();
+  for(let i=28;i>0;i--){
+    c.lineWidth=i*3.3;c.globalAlpha=.0012+.024*exp(-i*.125);c.stroke();
   }
-  // Off-register washes, like translucent strokes of vermilion on silk.
-  for(let i=0;i<20;i++){
+  // Whisper-soft watercolor silk wisps instead of heavy neon bands.
+  for(let i=0;i<10;i++){
     const s=sin(i*21.7),u=cos(i*4.63);
-    c.globalAlpha=.08+.09*(.5+s*.5);
-    c.lineWidth=1.5+4*(1+u);
-    c.beginPath();c.moveTo(0,-178+s*6);
-    c.bezierCurveTo(-164+u*14,-402+s*23,-431-u*12,-306-u*22,-429-12*s,-105);
-    c.bezierCurveTo(-432+20*u,85+s*24,-165+u*22,204+7*u,0,315+s*10);
-    c.bezierCurveTo(162+s*14,204+7*s,432-24*s,81+u*16,430+u*10,-105);
-    c.bezierCurveTo(429+s*21,-307+9*s,158+u*3,-401+s*18,0,-178+s*6);
+    c.globalAlpha=.028+.036*(.5+s*.5);
+    c.lineWidth=1.1+2.2*(1+u);
+    c.beginPath();c.moveTo(0,-178+s*4.5);
+    c.bezierCurveTo(-162+u*10,-402+s*16,-430-u*9,-305-u*15,-429-8*s,-105);
+    c.bezierCurveTo(-431+14*u,83+s*16,-164+u*15,204+5*u,0,315+s*7);
+    c.bezierCurveTo(162+s*10,204+5*s,431-16*s,81+u*11,430+u*7,-105);
+    c.bezierCurveTo(429+s*14,-306+6*s,158+u*2,-401+s*12,0,-178+s*4.5);
     c.stroke();
   }
   for(const [offset,bend,width,color,alpha] of [
-    [-25,6,1.3,gold,.76],[-14,7,2,'#fffbdb',.75],[-6,-4,3.6,'#ffbc78',.82],
-    [-2,1,5,'#fffadf',.88],[1,0,3.3,gold,1],[9,-5,1.9,'#fff1c5',.91],
-    [19,10,1.6,gold,.95],[29,-13,1,'#cf8f58',.59]]){
+    [-19,5,.85,gold,.60],[-9,3.5,1.15,'#fffef2',.76],[-1.6,.6,2.05,'#fffdf2',.88],
+    [.6,0,1.55,gold,.96],[8.5,-3.5,1.05,'#fff6da',.74],[17,6.5,.82,gold,.54]]){
     lace(c,offset,bend);
     c.lineWidth=width;c.strokeStyle=color;c.globalAlpha=alpha;c.stroke();
   }
@@ -339,7 +338,7 @@ export function makeLagoon(c){
     if(pos>1.16)return;
     for(const side of [-1,1]){
       const lead=pos*(forming||side===1?1:1.09);
-      for(const [thickness,color,a] of [[14,'#ffcf72',.52],[6,'#ffedb8',.9],[2.5,'#ffffed',1]]){
+      for(const [thickness,color,a] of [[8.2,'#ffd88c',.34],[3.4,'#fff1c8',.78],[1.55,'#fffff4',.96]]){
         c.lineWidth=thickness;
         c.strokeStyle=gradient(c.createLinearGradient(-620+lead*1250,-80,-345+lead*1250,58),
           [0,'#ffd68600'],[.32,'#ffdf98c0'],[.58,color],[.78,'#fffcd1b0'],[1,'#ffec9200']);
@@ -373,11 +372,12 @@ export function makeLagoon(c){
     const birth=sat((t-3.3)/1.18),k=1-(1-birth)**3;
     const phase=(t-3.3)%2.05;
     const pulse=bell(phase,.27,.125)+.57*bell(phase,.58,.16);
-    const press=fly>=0?1-.055*bell(fly,.086,.064)+.081*bell(fly,.24,.097):1;
+    const morph=fly>=0?smooth((fly-.14)/.52):0;
+    const press=fly>=0?(1-.055*bell(fly,.086,.064)+.065*bell(fly,.22,.092))*(1-.26*morph):1;
     const span=(.11+.89*k)*press*(1+.018*pulse+.005*sin(t*2.5));
     const a=alpha*smooth(birth*2.85);
     c.save();
-    c.translate(0,-26*(1-k));
+    c.translate(0,-26*(1-k)-18*morph);
     c.scale(span,span*world.stretch);
     c.globalAlpha=a*(.89+.085*pulse+.025*pointer.a);
     c.drawImage(pigment,-520,-404,1040,808);

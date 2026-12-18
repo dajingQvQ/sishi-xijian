@@ -31,8 +31,8 @@ function cutEdges(image,grid,depth) {
     }else{
       indices.push(i+nx+2,i+nx+1,i+1);weights.push(h+k-1,1-h,1-k);
     }
-    for(const color of [0xffe9a0,0xd89642,0x824117]){
-      tint.setHex(color).multiplyScalar(.7+.55*light);
+    for(const color of [0xfff8dc,0xebc06d,0xb57d36]){
+      tint.setHex(color).multiplyScalar(.76+.48*light);
       colors.push(tint.r,tint.g,tint.b);
     }
   }
@@ -56,7 +56,7 @@ function cutEdges(image,grid,depth) {
   geo.setAttribute('position',buffer);
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geo.setIndex(faces);
-  const rim=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  const rim=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false}));
   rim.name='gilt-cut-edge';
   rim.frustumCulled=false;
   const refs=new Uint16Array(indices),w=new Float32Array(weights);
@@ -88,7 +88,7 @@ export function raisedPaper(stage,face,backing,image,depth) {
   // Unlike a fixed drop shadow its size and offset follow elevation.
   const mask=document.createElement('canvas');mask.width=mask.height=144;
   const ctx=mask.getContext('2d');
-  ctx.shadowColor='#351200';ctx.shadowOffsetX=170;ctx.shadowBlur=6;
+  ctx.shadowColor='#3c1b09';ctx.shadowOffsetX=170;ctx.shadowBlur=7.5;
   ctx.drawImage(tile,-147,23);
   const texture=new THREE.CanvasTexture(mask);
   texture.colorSpace=THREE.SRGBColorSpace;
@@ -100,11 +100,13 @@ export function raisedPaper(stage,face,backing,image,depth) {
   return function update(ease) {
     sync();
     const {x,y,z}=face.position,scale=face.scale.x;
+    const glint=Math.max(0,Math.sin(face.rotation.y*2.4+.6)*0.16+Math.cos(face.rotation.x*2.1)*0.06);
+    rim.material.color.setRGB(1+glint,1+glint*.82,1+glint*.45);
     shadow.position.set(x-.34*z,y-.43*z,.012);
     shadow.rotation.z=face.rotation.z;
     shadow.scale.set(scale*(.96-.15*z)*Math.max(.1,Math.abs(Math.cos(face.rotation.y))),
       scale*(.98-.15*z)*Math.cos(face.rotation.x),1);
-    mat.opacity=ease*Math.max(.11,.39-z*.32);
+    mat.opacity=ease*Math.max(.10,.36-z*.30);
   };
 }
 

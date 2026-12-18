@@ -8,16 +8,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#fffbf5">
   <title>四时喜笺 · 端午 · 艾香安康</title>
-  <link rel="icon" type="image/svg+xml" href="../card-01/seal.svg?v=40">
+  <link rel="icon" type="image/svg+xml" href="../card-01/seal.svg?v=42">
   <link rel="stylesheet" href="../card-01/vendor/fonts/fonts.css">
-  <link rel="stylesheet" href="../card-01/paper.css?v=40">
+  <link rel="stylesheet" href="../card-01/paper.css?v=42">
   <link rel="modulepreload" href="../card-01/vendor/three.module.min.js">
-  <link rel="modulepreload" href="../card-01/album.js?v=40">
-  <link rel="modulepreload" href="../card-01/scene.js?v=40">
-  <script type="module" src="../card-01/app.js?v=40"></script>
+  <link rel="modulepreload" href="../card-01/album.js?v=42">
+  <link rel="modulepreload" href="../card-01/scene.js?v=42">
+  <script type="module" src="../card-01/app.js?v=42"></script>
 </head>
 <body>
-  <main inert data-renderer="loading" data-open="false" data-initial="card-06" data-version="40" aria-labelledby="name">
+  <main inert data-renderer="loading" data-open="false" data-initial="card-06" data-version="42" aria-labelledby="name">
     <div class="air" aria-hidden="true">
       <div class="daylight"></div>
       <svg class="silk" viewBox="0 0 1560 580" preserveAspectRatio="none">
@@ -74,7 +74,7 @@
     </header>
     <div class="space">
       <div class="stage" id="stage">
-        <img class="proof" src="./art/preview.webp?v=40" alt="端午 · 艾香安康 · 纸雕贺卡封面" draggable="false" fetchpriority="high">
+        <img class="proof" src="./art/preview.webp?v=42" alt="端午 · 艾香安康 · 纸雕贺卡封面" draggable="false" fetchpriority="high">
         <canvas aria-label="点封面翻开，拖动旋转，轻触贴纸互动"></canvas>
         <article id="letter" aria-label="贺卡内页" hidden>
           <div class="writing" tabindex="0" role="region" aria-label="贺词">
@@ -86,14 +86,17 @@
     <footer>
       <div class="caption">
         <div id="card-name" aria-live="polite" aria-atomic="true">
+          <span id="chapter-note" class="chapter-note" aria-hidden="true">壹</span>
           <h2>端午 · 艾香安康</h2>
         </div>
+        <button id="finale-entry" type="button" aria-label="开启终章 · 四时礼成" title="开启终章 · 四时礼成" hidden>✦ 四时礼成</button>
         <button id="recenter" type="button" aria-label="回到正面" title="回到正面" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10A8.5 8.5 0 1 1 6 18M3.5 4v6H10"/><rect x="9" y="8" width="6" height="8" rx="1"/></svg>
         </button>
         <button id="retry-3d" type="button" aria-label="重新启用立体贺卡" hidden>重试 3D</button>
         <div class="inside-actions">
           <button id="surprise" type="button" hidden></button>
+          <button id="focus-page" type="button" aria-label="推近看信" title="推近看信" hidden>推近</button>
           <button id="read" type="button" aria-label="放大阅读贺词" title="读信" aria-haspopup="dialog" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5M7 10.5h7M10.5 7v7"/></svg>
             读信
@@ -106,21 +109,20 @@
         <svg class="ornament-defs" width="0" height="0" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id="lacquer" x1="0" y1="0" x2=".55" y2="1">
-              <stop stop-color="#ee6240"/><stop offset=".43" stop-color="#c52e20"/><stop offset="1" stop-color="#951419"/>
+              <stop stop-color="#fffef9"/><stop offset=".52" stop-color="#fcefdf"/><stop offset="1" stop-color="#f5dfc7"/>
             </linearGradient>
             <linearGradient id="silk-gold" x2=".8" y2=".94">
-              <stop stop-color="#a86327"/><stop offset=".34" stop-color="#ffe799"/><stop offset=".65" stop-color="#db9f49"/><stop offset="1" stop-color="#ffdd89"/>
+              <stop stop-color="#b87a38"/><stop offset=".34" stop-color="#ffe9a6"/><stop offset=".65" stop-color="#d89d4a"/><stop offset="1" stop-color="#ffe094"/>
             </linearGradient>
             <path id="ruyi" d="M24 3 C28 3 30 7 33 8 Q41 7 40 15 C41 18 45 20 45 24 S41 30 40 33 Q41 41 33 40 C30 41 28 45 24 45 S18 41 15 40 Q7 41 8 33 C7 30 3 28 3 24 S7 18 8 15 Q7 7 15 8 C18 7 20 3 24 3Z"/>
             <g id="knot">
-              <use href="#ruyi" fill="url(#lacquer)" stroke="url(#silk-gold)" stroke-width="1.6"/>
-              <use href="#ruyi" transform="translate(3.12 3.12) scale(.87)" fill="none" stroke="#ffd684" stroke-width=".92"/>
-              <g fill="none" stroke="#ffd486" stroke-width="1.25" stroke-linecap="round">
+              <use href="#ruyi" fill="url(#lacquer)" stroke="url(#silk-gold)" stroke-width="1.45"/>
+              <use href="#ruyi" transform="translate(3.12 3.12) scale(.87)" fill="none" stroke="#dec089" stroke-width=".85"/>
+              <g fill="none" stroke="#d5a65e" stroke-width="1.05" stroke-linecap="round">
                 <path d="M17 13 Q21 14 24 8 Q27 14 31 13 M17 35 Q21 34 24 40 Q27 34 31 35"/>
-                <path d="M21.4 12.4 Q24 16.5 26.6 12.4 M21.4 35.6 Q24 31.5 26.6 35.6"/>
               </g>
-              <g fill="#ffdf9c" stroke="none"><circle cx="10" cy="24" r="1.15"/><circle cx="38" cy="24" r="1.15"/></g>
-              <path d="M21 16.8 C23 19.6 26.5 22.2 30 24 C26.5 25.8 23 28.4 21 31.2" stroke="#fff5d2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <g fill="#d9a153" stroke="none"><circle cx="10" cy="24" r="1.05"/><circle cx="38" cy="24" r="1.05"/></g>
+              <path d="M21.2 17.2 C23.2 19.8 26.5 22.3 29.8 24 C26.5 25.7 23.2 28.2 21.2 30.8" stroke="#963428" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
             </g>
           </defs>
         </svg>
@@ -130,59 +132,59 @@
         <div id="film" role="group" aria-label="横向滑动切换贺卡">
           <a class="mini" href="../card-01/index.html" data-card="card-01" data-title="新婚大喜 · 佳偶天成"
              aria-label="新婚大喜 · 佳偶天成" title="新婚大喜 · 佳偶天成" draggable="false">
-            <img src="../card-01/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-01/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-02/index.html" data-card="card-02" data-title="立春 · 桃之夭夭"
              aria-label="立春 · 桃之夭夭" title="立春 · 桃之夭夭" draggable="false">
-            <img src="../card-02/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-02/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-03/index.html" data-card="card-03" data-title="花朝 · 灼灼其华"
              aria-label="花朝 · 灼灼其华" title="花朝 · 灼灼其华" draggable="false">
-            <img src="../card-03/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-03/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-04/index.html" data-card="card-04" data-title="清明 · 细雨屋檐"
              aria-label="清明 · 细雨屋檐" title="清明 · 细雨屋檐" draggable="false">
-            <img src="../card-04/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-04/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-05/index.html" data-card="card-05" data-title="立夏 · 绿荫清茶"
              aria-label="立夏 · 绿荫清茶" title="立夏 · 绿荫清茶" draggable="false">
-            <img src="../card-05/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-05/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-06/index.html" data-card="card-06" data-title="端午 · 艾香安康"
              aria-label="端午 · 艾香安康" title="端午 · 艾香安康" draggable="false" aria-current="true">
-            <img src="../card-06/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-06/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-07/index.html" data-card="card-07" data-title="盛夏 · 荷风十里"
              aria-label="盛夏 · 荷风十里" title="盛夏 · 荷风十里" draggable="false">
-            <img src="../card-07/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-07/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-08/index.html" data-card="card-08" data-title="七夕 · 鹊桥星河"
              aria-label="七夕 · 鹊桥星河" title="七夕 · 鹊桥星河" draggable="false">
-            <img src="../card-08/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-08/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-09/index.html" data-card="card-09" data-title="中秋 · 婵娟静好"
              aria-label="中秋 · 婵娟静好" title="中秋 · 婵娟静好" draggable="false">
-            <img src="../card-09/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-09/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-10/index.html" data-card="card-10" data-title="秋分 · 丹桂飘香"
              aria-label="秋分 · 丹桂飘香" title="秋分 · 丹桂飘香" draggable="false">
-            <img src="../card-10/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-10/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-11/index.html" data-card="card-11" data-title="小雪 · 围炉暖粥"
              aria-label="小雪 · 围炉暖粥" title="小雪 · 围炉暖粥" draggable="false">
-            <img src="../card-11/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-11/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-12/index.html" data-card="card-12" data-title="冬至 · 岁寒灯火"
              aria-label="冬至 · 岁寒灯火" title="冬至 · 岁寒灯火" draggable="false">
-            <img src="../card-12/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-12/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-13/index.html" data-card="card-13" data-title="春节 · 爆竹新禧"
              aria-label="春节 · 爆竹新禧" title="春节 · 爆竹新禧" draggable="false">
-            <img src="../card-13/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-13/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
           <a class="mini" href="../card-14/index.html" data-card="card-14" data-title="元宵 · 满城灯火"
              aria-label="元宵 · 满城灯火" title="元宵 · 满城灯火" draggable="false">
-            <img src="../card-14/art/mini.webp?v=40" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
+            <img src="../card-14/art/mini.webp?v=42" alt="" width="120" height="168" draggable="false" decoding="async" fetchpriority="low">
           </a>
         </div>
         <button class="step" type="button" id="next" aria-label="下一张" title="下一张">
@@ -210,6 +212,26 @@
       <div class="reader-copy" tabindex="0"></div>
       <div class="endmark" aria-hidden="true">囍</div>
     </dialog>
+    <section class="finale" id="finale" aria-labelledby="finale-title" hidden>
+      <div class="finale-gilding" aria-hidden="true">
+        <svg viewBox="0 0 72 72"><g fill="none" stroke="#b78540" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M0 49V16H7V7H16V0H49M11 39V23H23V11H39M11 11H18V18H11Z"/><path d="M22 22L43 43M5 54v10M54 5h10"/></g></svg>
+        <svg viewBox="0 0 72 72"><g fill="none" stroke="#b78540" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M0 49V16H7V7H16V0H49M11 39V23H23V11H39M11 11H18V18H11Z"/><path d="M22 22L43 43M5 54v10M54 5h10"/></g></svg>
+        <svg viewBox="0 0 72 72"><g fill="none" stroke="#b78540" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M0 49V16H7V7H16V0H49M11 39V23H23V11H39M11 11H18V18H11Z"/><path d="M22 22L43 43M5 54v10M54 5h10"/></g></svg>
+        <svg viewBox="0 0 72 72"><g fill="none" stroke="#b78540" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M0 49V16H7V7H16V0H49M11 39V23H23V11H39M11 11H18V18H11Z"/><path d="M22 22L43 43M5 54v10M54 5h10"/></g></svg>
+        <svg class="finale-knot" viewBox="0 0 132 62"><g stroke-linecap="round" stroke-linejoin="round"><g fill="none" stroke="#bf8e46" stroke-width=".95"><path d="M1 10H35Q45 10 52 20M131 10H97Q87 10 80 20M26 5L32 10L26 15L20 10Z M106 5L112 10L106 15L100 10Z"/><path d="M62 5Q66 -1 70 5L88 23Q92 27 88 31L70 49Q66 53 62 49L44 31Q40 27 44 23Z" fill="#fffbf1"/><circle cx="66" cy="27" r="18.5" fill="#fbebcb"/><circle cx="66" cy="27" r="16.7" fill="#b34435" stroke="#fff6dd"/><path d="M66 51V60M63 56L66 53L69 56L66 60Z" fill="#ba7435"/></g><g stroke="#ffebba" stroke-width="1.48" fill="none"><path d="M55.5 19H65M60.5 16.8V22M56.5 22H64.5M57.5 24.4H63.6V27.6H57.5Z M58.2 28L59.3 30.2 M63 28L62 30.2M55.5 30.4H66M57 33H64V36.8H57Z"/><path d="M66.5 19H76M71.5 16.8V22M67.5 22H75.5M68.5 24.4H74.6V27.6H68.5Z M69.2 28L70.3 30.2 M74 28L73 30.2M66.5 30.4H77M68 33H75V36.8H68Z"/></g></g></svg>
+      </div>
+      <div class="finale-scroll">
+        <p class="finale-eyebrow">拾肆笺礼成 · 四时皆欢喜</p>
+        <h2 id="finale-title">人间好时节 <i>·</i> 岁岁长相依</h2>
+        <p class="finale-couple">张浩伦 <span>囍</span> 刘秋慧</p>
+        <p class="finale-poem">从立春新桃初绽，到上元满城灯火，<br>有风有雨时互为屋檐，有粥有茶时满室欢笑。<br>愿往后每一个四季，皆如初见执手相望。</p>
+        <div class="finale-seals" id="finale-seals" role="group" aria-label="十四节气吉印直达"></div>
+        <div class="finale-actions">
+          <button type="button" id="finale-back" class="finale-btn subtle">返回上元笺</button>
+          <button type="button" id="finale-restart" class="finale-btn primary">重温四时喜笺</button>
+        </div>
+      </div>
+    </section>
     <output id="performance" hidden></output>
     <noscript>请启用 JavaScript 来翻开贺卡。</noscript>
   </main>

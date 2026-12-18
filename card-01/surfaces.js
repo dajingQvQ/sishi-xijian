@@ -4,7 +4,7 @@
  * gilded inside-page frames, interactive left-page diorama backdrop, and custom right-page letter slip.
  */
 
-import {border,path} from "./cuts.js?v=40";
+import {border,path} from "./cuts.js?v=42";
 const TEX_W = 940;
 const TEX_H = 1316;
 
@@ -376,22 +376,94 @@ export function createBackCanvas(coverImg, motif, backLine = "Warm Wishes", them
 
   const baseColor = theme.insidePaper || "#f2eadc";
   const borderCol = theme.insideBorder || "rgba(184, 146, 82, 0.55)";
+  const inkCol = theme.insideInk || "rgba(110, 90, 72, 0.78)";
+  const serif = '"Songti SC", "Noto Serif SC", "STSong", SimSun, Georgia, serif';
   addLuxuryPaperGrain(ctx, TEX_W, TEX_H, baseColor, borderCol, true);
   border(ctx,theme.cutId,borderCol,30);
 
+  const cx = TEX_W * 0.5;
+  const cy = TEX_H * 0.45;
+  const aura = ctx.createRadialGradient(cx, cy, 18, cx, cy, 240);
+  aura.addColorStop(0, theme.insideHalo || "rgba(232, 194, 114, 0.22)");
+  aura.addColorStop(0.65, "rgba(214, 174, 96, 0.06)");
+  aura.addColorStop(1, "rgba(214, 174, 96, 0)");
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 240, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.strokeStyle = borderCol;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 178, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([5, 7]);
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 162, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const rx = cx + 178 * Math.cos(a), ry = cy + 178 * Math.sin(a);
+    if (i % 2 === 0) giltRosette(ctx, rx, ry, 10, "#c2864699");
+    else {
+      ctx.fillStyle = borderCol;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
   if (coverImg && motif && motif.crop) {
-    const dw = TEX_W * motif.width;
+    const dw = TEX_W * Math.max(0.20, motif.width || 0.18);
     const dh = (motif.crop.height / motif.crop.width) * dw;
-    const cx = TEX_W * motif.at[0];
-    const cy = TEX_H * motif.at[1];
-    printMotif(ctx,motif.crop, cx - dw / 2, cy - dh / 2, dw, dh);
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    printMotif(ctx, motif.crop, cx - dw / 2, cy - dh / 2, dw, dh);
+    ctx.restore();
   }
 
+  ctx.save();
+  ctx.fillStyle = inkCol;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "600 34px " + serif;
+  ctx.fillText("四 时 喜 笺", cx, 224);
+  ctx.font = "500 24px " + serif;
+  ctx.globalAlpha = 0.78;
+  ctx.fillText("张 浩 伦  ·  刘 秋 慧", cx, 856);
+  ctx.restore();
+
+  const sealText = theme.sealChar || "囍";
+  ctx.save();
+  ctx.translate(cx, 948);
+  ctx.rotate(-0.04);
+  ctx.fillStyle = "rgba(182, 42, 46, 0.84)";
+  ctx.beginPath();
+  ctx.roundRect(-30, -30, 60, 60, 6);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(250, 240, 224, 0.80)";
+  ctx.lineWidth = 1.8;
+  ctx.strokeRect(-24, -24, 48, 48);
+  ctx.fillStyle = "#faf2e4";
+  ctx.font = "700 34px " + serif;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(sealText, 0, 2);
+  ctx.restore();
+
+  tiedRings(ctx, cx, 1056, 0.48);
+
   if (backLine) {
-    ctx.fillStyle = theme.insideInk || "rgba(110, 90, 72, 0.72)";
-    ctx.font = 'italic 25px "Songti SC", Georgia, serif';
+    ctx.fillStyle = inkCol;
+    ctx.globalAlpha = 0.76;
+    ctx.font = "500 24px " + serif;
     ctx.textAlign = "center";
-    ctx.fillText(backLine, TEX_W / 2, TEX_H - 125);
+    ctx.fillText(backLine, cx, TEX_H - 122);
+    ctx.globalAlpha = 1;
   }
   return canvas;
 }

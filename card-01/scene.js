@@ -16,11 +16,11 @@
  *
  * All imports are relative (same-origin). No remote requests, no repo paths.
  */
-import { localAssets } from "./assets.js?v=40";
-import { trim, angleFor } from "./cuts.js?v=40";
-import { rigCutout } from "./ornaments.js?v=40";
-import { raisedPaper } from "./relief.js?v=40";
-import { passage } from "./passage.js?v=40";
+import { localAssets } from "./assets.js?v=42";
+import { trim, angleFor } from "./cuts.js?v=42";
+import { rigCutout } from "./ornaments.js?v=42";
+import { raisedPaper } from "./relief.js?v=42";
+import { passage } from "./passage.js?v=42";
 import * as THREE from "./vendor/three.module.min.js";
 import {
   CARD_W,
@@ -55,7 +55,7 @@ import {
   CARD_SHADOW_PAD_X,
   CARD_SHADOW_PAD_Y,
   CARD_SHADOW_OFFSET,
-} from "./surfaces.js?v=40";
+} from "./surfaces.js?v=42";
 import { createLampGate } from "./lampGate.js";
 import {
   DEFAULT_WINTER_LIVE,
@@ -68,9 +68,9 @@ import {
   coverPxToLocal,
   installMoverShader,
 } from "./live.js";
-import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=40";
-import { fitStage, nearLimit } from "./framing.js?v=40";
-import { drawCardSlotsOnSheet } from "./slotText.js?v=40";
+import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=42";
+import { fitStage, nearLimit } from "./framing.js?v=42";
+import { drawCardSlotsOnSheet } from "./slotText.js?v=42";
 
 /* ── Constants mirrored from the engine ── */
 
@@ -157,6 +157,9 @@ export function createStudio(canvas) {
   retired.forEach(resource=>resource.dispose());
   const turns = passage(renderer,canvas);
   const glintTex = createGlintTexture();
+  const glowTex = makeTexture(makeGlowCanvas(), maxAnisotropy);
+  const sparkleTex = createSparkleTexture();
+  const filigreeTex = makeTexture(makeFiligreeCanvas(), maxAnisotropy);
   const paperNormalTex = makeTexture(
     pixelsToCanvas(buildPaperNormalTile(512, 24)),
     maxAnisotropy,
@@ -169,7 +172,7 @@ export function createStudio(canvas) {
   let lastW=0, lastH=0, lastDpr=0;
   let scale=1;
   return {
-    renderer,envRT,paperNormalTex,glintTex,maxAnisotropy,turns,
+    renderer,envRT,paperNormalTex,glintTex,glowTex,sparkleTex,filigreeTex,maxAnisotropy,turns,
     fit(w,h) {
       // Clamp very large and high-DPI surfaces, preserving higher density
       // for readable type on small phone displays.
@@ -186,7 +189,7 @@ export function createStudio(canvas) {
     },
     dispose() {
       turns.dispose();
-      for(const resource of [paperNormalTex,glintTex,envRT,renderer]) resource.dispose();
+      for(const resource of [paperNormalTex,glintTex,glowTex,sparkleTex,filigreeTex,envRT,renderer]) resource.dispose();
     }
   };
 }
@@ -194,7 +197,7 @@ export function createStudio(canvas) {
 export async function createScene(canvas, card, options = {}) {
   const shared = options.studio;
   const studio = shared || createStudio(canvas);
-  const {renderer,envRT,paperNormalTex,glintTex,maxAnisotropy}=studio;
+  const {renderer,envRT,paperNormalTex,glintTex,glowTex,sparkleTex,filigreeTex,maxAnisotropy}=studio;
   const assets = options.assets || await localAssets();
   const shadowTex=makeTexture(createCardShadowTexture(assets.id),maxAnisotropy);
   const tilt=angleFor(assets.id);
@@ -279,6 +282,30 @@ export async function createScene(canvas, card, options = {}) {
 
   // Order matters: moverShader replaces onBeforeCompile; lampGate chains onto it.
   const moverShader = installMoverShader(cover, 940, 1316);
+  const inkUniform = { value: 1 };
+  const sheetBaseUniform = { value: new THREE.Color(card?.insideTheme?.sheetPaper || "#faf4e6") };
+  insideRightSheet.onBeforeCompile = (shader) => {
+    shader.uniforms.uInkReveal = inkUniform;
+    shader.uniforms.uSheetBase = sheetBaseUniform;
+    shader.fragmentShader = "uniform float uInkReveal;\nuniform vec3 uSheetBase;\n" + shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+      #ifdef USE_MAP
+      if (uInkReveal < 0.999) {
+        vec3 warmSheet = mix(uSheetBase, diffuseColor.rgb, 0.22);
+        float inkMask = smoothstep(0.055, 0.175, length(diffuseColor.rgb - uSheetBase))
+          * step(0.075, vMapUv.x) * step(vMapUv.x, 0.925)
+          * step(0.075, vMapUv.y) * step(vMapUv.y, 0.925);
+        bool sealZone = vMapUv.y < 0.165 && abs(vMapUv.x - 0.5) < 0.105;
+        float revealLine = sealZone
+          ? smoothstep(0.72, 0.95, uInkReveal)
+          : smoothstep(0.0, 0.22, uInkReveal * 1.18 - (0.91 - vMapUv.y));
+        diffuseColor.rgb = mix(diffuseColor.rgb, warmSheet, inkMask * (1.0 - revealLine));
+      }
+      #endif`
+    );
+  };
+  insideRightSheet.customProgramCacheKey = () => "ink-reveal-sheet";
   for (const m of [edge, cover, insideLeft, insideRightBase, insideRightSheet, back]) {
     lampGate.install(m);
   }
@@ -307,6 +334,10 @@ export async function createScene(canvas, card, options = {}) {
   coverMesh.castShadow = true;
   coverMesh.receiveShadow = true;
   frontPivot.add(coverMesh);
+  // Draw opaque surfaces front to back. Let early depth testing skip the
+  // expensive foil and paper shaders under the cover and the insert.
+  coverMesh.renderOrder=-2;
+  sheetMesh.renderOrder=-1;
 
   /* Contact shadow on the studio sweep. */
   const shadowMat = new THREE.MeshBasicMaterial({
@@ -347,11 +378,11 @@ export async function createScene(canvas, card, options = {}) {
   if (coverReliefImgs) {
     const s = surfaceTextures(coverReliefImgs.normal, coverReliefImgs.surface, maxAnisotropy);
     putSurface(cover, s);
-    cover.normalScale.set(0.32, 0.32);
+    cover.normalScale.set(0.58, 0.58);
     // Foil on the cover reflects the studio softbox rather than dim dark bronze
     // (mirrors src/lib/card/elementMeshes.ts FOIL_ENV_INTENSITY).
     cover.envMap = envRT.texture;
-    cover.envMapIntensity = 0.65;
+    cover.envMapIntensity = 0.80;
     coverReliefOwned = [s.normal, s.surface];
   } else {
     cover.metalness = 0.02;
@@ -435,6 +466,7 @@ export async function createScene(canvas, card, options = {}) {
   let insideAccentMesh = null;
   let insideGlowLight = null;
   let insideGlowSprite = null;
+  let insideFiligreeMesh = null;
   let insideReaction = 0;
   let insideReactionType = insideTheme.reaction || "spin";
   let insideGlowColorHex = parseColor(insideTheme.glowColor || "#ffd27a", 0xffd27a);
@@ -490,7 +522,19 @@ export async function createScene(canvas, card, options = {}) {
     insidePrimaryMesh.userData.glint = popGlint;
 
     insideStage.add(insidePrimaryMesh);
-    primaryDepth=raisedPaper(insideStage,insidePrimaryMesh,popBack,motifImg,.058);
+    primaryDepth=raisedPaper(insideStage,insidePrimaryMesh,popBack,motifImg,.038);
+    insideFiligreeMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.44, 1.44),
+      new THREE.MeshBasicMaterial({
+        map: filigreeTex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    insideFiligreeMesh.position.set(0, 0.14, 0.018);
+    insideStage.add(insideFiligreeMesh);
     insidePopMeshes.push(insidePrimaryMesh);
 
     if (backMotifImg && backMotifImg !== motifImg) {
@@ -518,13 +562,13 @@ export async function createScene(canvas, card, options = {}) {
         map:accMap,color:LAYER_BACKING_TONE,roughness:.88,alphaTest:.45,side:THREE.DoubleSide
       }));
       insideAccentMesh.add(accBack);
-      accentDepth=raisedPaper(insideStage,insideAccentMesh,accBack,backMotifImg,.036);
+      accentDepth=raisedPaper(insideStage,insideAccentMesh,accBack,backMotifImg,.024);
       insidePopMeshes.push(insideAccentMesh);
     }
 
     // Warm interactive inside light & soft halo plane (parallel to page so it NEVER clips!)
     const inGlowMat = new THREE.MeshBasicMaterial({
-      map: makeTexture(makeGlowCanvas(), maxAnisotropy),
+      map: glowTex,
       color: insideGlowColorHex,
       transparent: true,
       opacity: 0,
@@ -714,7 +758,7 @@ export async function createScene(canvas, card, options = {}) {
     glowBaseIntensity = (glowSpec.intensity ?? 0.68) * .35;
     glowFlicker = glowSpec.flicker !== false;
     glowSpriteMat = new THREE.SpriteMaterial({
-      map: makeTexture(makeGlowCanvas(), maxAnisotropy),
+      map: glowTex,
       color: glowHex,
       transparent: true,
       opacity: 0.72,
@@ -739,7 +783,8 @@ export async function createScene(canvas, card, options = {}) {
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const motion = reducedMotion ? 0 : 1;
-  const hingeParams = reducedMotion ? HINGE_SPRING_REDUCED : undefined;
+  const hingeParams=reducedMotion ? HINGE_SPRING_REDUCED : {stiffness:90,damping:14};
+  const pageSpring={stiffness:LAYOUT_SPRING.stiffness*1.45,damping:LAYOUT_SPRING.damping*1.2};
 
   const burstCount = reducedMotion ? 0 : 84;
   let visibleFlecks=0, burstLife=0;
@@ -747,7 +792,6 @@ export async function createScene(canvas, card, options = {}) {
   const burstVelocities = new Float32Array(burstCount * 3);
   const burstGeo = new THREE.BufferGeometry();
   burstGeo.setAttribute("position", new THREE.BufferAttribute(burstPositions, 3));
-  const sparkleTex = createSparkleTexture();
   const burstMat = new THREE.PointsMaterial({
     size: 0.17,
     color: 0xe6ac3c,
@@ -878,7 +922,12 @@ export async function createScene(canvas, card, options = {}) {
   let lastPickName = "";
   const corner = new THREE.Vector3();
   function cameraFloor(inset) {
-    outer.updateWorldMatrix(true, true);
+    // Only these three meshes affect framing. The normal render traversal
+    // will update the decorations after their poses have been applied.
+    outer.updateWorldMatrix(true,false);
+    center.updateWorldMatrix(false,false);
+    frontPivot.updateWorldMatrix(false,false);
+    for(const mesh of projected) mesh.updateWorldMatrix(false,false);
     return nearLimit(stage, inset, projected, corner);
   }
 
@@ -904,8 +953,13 @@ export async function createScene(canvas, card, options = {}) {
       hinge = { x: openTarget * OPEN_MAX, v: 0 };
       layoutSpring = { x: openTarget, v: 0 };
     } else {
-      hinge = stepHinge(hinge, openTarget * OPEN_MAX, dt, hingeParams);
-      layoutSpring = stepSpring(layoutSpring, openTarget, LAYOUT_SPRING, dt);
+      // Bounded integration steps keep the ease consistent on variable
+      // refresh displays, including the last few frames after a reversal.
+      const steps=Math.max(1,Math.ceil(dt*120)), slice=dt/steps;
+      for(let i=0;i<steps;i++) {
+        hinge=stepHinge(hinge,openTarget*OPEN_MAX,slice,hingeParams);
+        layoutSpring=stepSpring(layoutSpring,openTarget,pageSpring,slice);
+      }
       if (Math.abs(hinge.x - openTarget * OPEN_MAX) + Math.abs(hinge.v) < .0002) hinge = {x: openTarget * OPEN_MAX, v: 0};
       if (Math.abs(layoutSpring.x - openTarget) + Math.abs(layoutSpring.v) < .0002) layoutSpring = {x: openTarget, v: 0};
     }
@@ -941,7 +995,8 @@ export async function createScene(canvas, card, options = {}) {
     return progress;
   }
 
-  let outgoing = 0;
+  let outgoing = 0, entryWave = 0, sealSparkled = true, focusTarget = 0, focusPos = 0;
+  const yawLimit = () => (openTarget > 0.5 ? 1.22 : Math.PI);
   function frame(now, arrival = 0) {
     if (disposed) return;
     const dt = Math.max(0,Math.min(0.05, (now - lastT) / 1000));
@@ -965,8 +1020,8 @@ export async function createScene(canvas, card, options = {}) {
       const step = (1 - decay) / COAST_DAMPING;
       orbitY = THREE.MathUtils.clamp(
         orbitY + orbitVX * ORBIT_PER_PX.yaw * step,
-        -ORBIT_LIMIT.yaw,
-        ORBIT_LIMIT.yaw,
+        -yawLimit(),
+        yawLimit(),
       );
       orbitX = THREE.MathUtils.clamp(
         orbitX + orbitVY * ORBIT_PER_PX.pitch * step,
@@ -990,22 +1045,36 @@ export async function createScene(canvas, card, options = {}) {
 
     // Subtle floating breath while closed; rock-steady while open for reading.
     const floatFactor = openFade * motion;
-    const floatY = (Math.sin(elapsed * 1.84) * .033 + Math.sin(elapsed*.83)*.011) * floatFactor;
+    if (entryWave > 0) entryWave = Math.max(0, entryWave - dt * .92);
+    const entryArc = Math.sin(entryWave * Math.PI), entryEase = entryWave * entryWave * (3 - 2 * entryWave);
+    if (openTarget > .5 && progress > .34 && inkUniform.value < 1) {
+      inkUniform.value = Math.min(1, inkUniform.value + dt * .94);
+      if (!sealSparkled && inkUniform.value >= .82) {
+        sealSparkled = true;
+        triggerBurst(center.localToWorld(new THREE.Vector3(CARD_W * .5, -SHEET_H * .38, .05)));
+      }
+    }
+    const openArc = progress > .005 && progress < .995 ? Math.sin(progress * Math.PI) : 0;
+    const heroYaw = (openTarget > .5 ? -.225 : -.075) * openArc * motion;
+    const heroPitch = (openTarget > .5 ? -.055 : 0) * openArc * motion;
+    const openLive = (1 - openFade) * motion;
+    const floatY = (Math.sin(elapsed * 1.84) * .033 + Math.sin(elapsed*.83)*.011) * floatFactor - .13 * entryEase;
     const floatRotZ = (tilt*.022+Math.sin(elapsed * 1.25)*.009)*floatFactor;
     const baseRotX = 0.012 * openFade;
     const baseRotY = (tilt*.056 + .045 * motion * Math.sin(elapsed * 1.07)) * openFade;
 
-    const targetRotX = baseRotX + tiltX + orbitX + hoverY * 0.06 * openFade;
-    const targetRotY = baseRotY + tiltY + orbitY + hoverX * 0.08 * openFade;
+    const targetRotX = baseRotX + heroPitch + .13 * entryEase + tiltX * (.42 + .58 * openFade) + orbitX + hoverY * (.06 * openFade + .048 * openLive) + .007 * Math.cos(elapsed * .95) * openLive;
+    const targetRotY = baseRotY + heroYaw - .34 * entryEase + tiltY * (.42 + .58 * openFade) + orbitY + hoverX * (.08 * openFade + .082 * openLive) + .014 * Math.sin(elapsed * .82) * openLive;
     const ease = reducedMotion ? 1 : 1 - Math.exp(-dt * (dragging?26:10));
     outer.position.y += (floatY - outer.position.y) * ease;
     outer.rotation.x += (targetRotX - outer.rotation.x) * ease;
     outer.rotation.y -= outgoing;
     outer.rotation.y += (targetRotY - outer.rotation.y) * ease;
-    outgoing = arrival * .53;
+    outgoing = arrival * .58;
     outer.rotation.y += outgoing;
-    outer.position.x = arrival * 1.60;
-    outer.scale.setScalar(1 - .09 * Math.abs(arrival));
+    outer.position.x = arrival * 1.72;
+    outer.position.z = -Math.abs(arrival) * .34;
+    outer.scale.setScalar((1 - .09 * Math.abs(arrival)) * (1 - .08 * entryEase));
     outer.rotation.z += (floatRotZ - outer.rotation.z) * ease;
 
     // Key light target drifts slightly with pointer so paper relief shimmers.
@@ -1021,7 +1090,12 @@ export async function createScene(canvas, card, options = {}) {
     );
 
     // Pointer lamp eases in/out and updates its view-space gate uniform.
-    const targetLamp = pointerOver && progress < 0.4 ? lampWanted : 0;
+    let targetLamp = pointerOver ? lampWanted * (progress < .4 ? 1 : .74) : 0;
+    if (entryArc > .01 || (openTarget > .5 && openArc > .05)) {
+      const sweep = entryArc > .01 ? 1 - entryWave : progress;
+      hoverLamp.position.set(CARD_W * (1.12 - 1.44 * sweep), .52 - 1.04 * sweep, .58);
+      targetLamp = Math.max(targetLamp, Math.max(entryArc * 1.26, openArc * .90));
+    }
     hoverLamp.intensity = THREE.MathUtils.lerp(
       hoverLamp.intensity,
       targetLamp,
@@ -1034,7 +1108,12 @@ export async function createScene(canvas, card, options = {}) {
     const zTarget = THREE.MathUtils.lerp(stage.closedZ, stage.openZ, slide);
     const zEase = reducedMotion ? 1 : 1 - Math.exp(-dt * 11);
     const dolly = THREE.MathUtils.lerp(camera.position.z, zTarget, zEase);
-    camera.position.z = Math.abs(arrival) > .001 ? dolly : Math.max(dolly, cameraFloor(inset));
+    focusPos += ((openTarget > .5 ? focusTarget : 0) - focusPos) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 9.5));
+    const zoomMix = Math.abs(focusPos) * slide;
+    camera.position.x = focusPos * CARD_W * .48 * slide;
+    const zoomedTarget = zTarget * (1 - .36 * zoomMix);
+    const zoomedDolly = THREE.MathUtils.lerp(camera.position.z, zoomedTarget, zEase);
+    camera.position.z = (Math.abs(arrival) > .001 || zoomMix > .015) ? zoomedDolly : Math.max(zoomedDolly, cameraFloor(inset));
     if (stage.reading && (!camera.view?.enabled || camera.view.offsetY!==inset/2)) camera.setViewOffset(stage.w, stage.h, 0, inset / 2, stage.w, stage.h);
 
     // Living movers on the cover.
@@ -1171,17 +1250,25 @@ export async function createScene(canvas, card, options = {}) {
         }
       }
 
-      // Keep both the raised relief and gold sidewall clear of the page.
+      // Keep both the raised relief and gold sidewall clear of the page, while tucking gently on right-yaw so right-page text stays unobstructed.
       if(insideReactionType!=="spin")rotY+=.66*reactWave;
+      const rightTurn=THREE.MathUtils.clamp((outer.rotation.y-.14)/.82,0,1);
+      const tuckZ=1-.34*rightTurn;
       const {width,height}=insidePrimaryMesh.geometry.parameters;
       const clearance=(Math.abs(Math.sin(rotY))*width+Math.abs(Math.sin(rotX))*height)*scaleMod*.5+.09;
-      const distance=Math.max(clearance,basePopZ+extraZ+.24*leap);
-      insidePrimaryMesh.position.set(.028*Math.sin(beat*1.38),.14+liftY,distance);
+      const distance=Math.max(clearance,(basePopZ+extraZ)*tuckZ+.24*leap);
+      insidePrimaryMesh.position.set(.028*Math.sin(beat*1.38)-.19*rightTurn*popEase,.14+liftY,distance);
       insidePrimaryMesh.rotation.set(rotX,rotY,rotZ);
       insidePrimaryMesh.scale.setScalar(scaleMod);
       insidePrimaryMesh.material.emissiveIntensity = (0.07 + 0.05 * Math.sin(elapsed * 2.2) + insideReaction * 0.55) * popEase;
 
       if(popEase>0)primaryDepth(popEase);
+      if (insideFiligreeMesh) {
+        insideFiligreeMesh.position.set(-outer.rotation.y*.05-.10*rightTurn*popEase,.14-outer.rotation.x*.035,.018+.114*popEase*tuckZ);
+        insideFiligreeMesh.rotation.z=elapsed*.085;
+        insideFiligreeMesh.scale.setScalar(.90+.10*popEase+insideReaction*.05);
+        insideFiligreeMesh.material.opacity=.74*popEase;
+      }
       const pg = insidePrimaryMesh.userData.glint;
       if (pg) {
         const gPulse = Math.max(0, Math.sin(elapsed * 2.6) * 0.5 + 0.35 + insideReaction * 0.85) * popEase;
@@ -1195,10 +1282,11 @@ export async function createScene(canvas, card, options = {}) {
     if (insideAccentMesh) {
       const t=motion*elapsed;
       const echo=Math.sin(insideReaction*Math.PI);
+      const rightTurnAcc=THREE.MathUtils.clamp((outer.rotation.y-.14)/.82,0,1);
       insideAccentMesh.position.set(
-        .55 + .063*Math.sin(t*1.45)*popEase + echo*.09,
+        .55 - .33*rightTurnAcc*popEase + .063*Math.sin(t*1.45)*popEase + echo*.09,
         -.30 + .065*Math.cos(t*1.82)*popEase + .19*echo,
-        .058 + popEase*(.39+.048*Math.sin(t*2.06)+.24*echo));
+        (.058 + popEase*(.39+.048*Math.sin(t*2.06)+.24*echo))*(1-.45*rightTurnAcc));
       insideAccentMesh.rotation.set(-.17*popEase,-.21+.21*Math.cos(t*1.45)-.68*echo,
         .095*Math.sin(t*1.7)+.4*echo);
       insideAccentMesh.scale.setScalar(.8+.2*popEase+echo*.16);
@@ -1238,6 +1326,13 @@ export async function createScene(canvas, card, options = {}) {
     }
 
     burstParticles.visible = burstTimer>0;
+    // Once the opened book is still, all casters are stationary. The moving
+    // diorama has its own projected silhouettes, independent of this map.
+    key.shadow.autoUpdate = progress!==1 || layoutSpring.v!==0 || dragging ||
+      Math.abs(outer.rotation.x-targetRotX)+Math.abs(outer.rotation.y-targetRotY)+
+      Math.abs(outer.rotation.z)+Math.abs(outer.position.y)+Math.abs(arrival)+
+      Math.abs(keyTarget.position.x-(hoverX+orbitY*.4)*1.2)+
+      Math.abs(keyTarget.position.y-(-hoverY-orbitX*.4)*.9)>.0001;
     lampGate.update(hoverLamp, camera);
     renderer.render(scene, camera);
     if (!shared) rafId = requestAnimationFrame(frame);
@@ -1253,8 +1348,44 @@ export async function createScene(canvas, card, options = {}) {
     }
   }
   // Preserve the last live frame while the replacement is assembled.
-  if (options.prepare !== false) await renderer.compileAsync(scene,camera);
+  if (options.prepare !== false) {
+    // The 14 chapters share the material/light topology. Reuse programs on
+    // later selections without the async poll delay on non-KHR devices.
+    if (studio.compiled && renderer.compile) renderer.compile(scene,camera);
+    else {
+      await renderer.compileAsync(scene,camera);
+      studio.compiled=true;
+    }
+  }
+  let visited=false;
   function activate(opened=false) {
+    if(visited) {
+      dragging=pointerOver=false;
+      hoverSpot=null;
+      orbitX=orbitY=orbitVX=orbitVY=tiltX=tiltY=hoverX=hoverY=lampWanted=0;
+      hoverLamp.intensity=outgoing=wind=sweepWind.x=sweepWind.y=0;
+      lastAngle=lastBend=NaN;
+      lastPick=-1; lastPickName='';
+      glowFlare=releasedImpulse=insideReaction=burstTimer=entryWave=focusTarget=focusPos=0;
+      inkUniform.value=1; sealSparkled=true;
+      camera.position.x=0;
+      outer.position.set(0,0,0);
+      outer.rotation.set(0,0,0);
+      outer.scale.setScalar(1);
+      keyTarget.position.set(0,0,0);
+      if(!reducedMotion) {
+        primaryRig?.pose(0,0,0);
+        accentRig?.pose(0,0,0);
+        for(const lm of lifted) {
+          lm.rig.pose(0,0,0);
+          lm.glintTimer=0;
+          lm.glintSprite.visible=false;
+          lm.material.emissiveIntensity=0;
+        }
+      }
+    }
+    visited=true;
+    key.shadow.needsUpdate=true;
     openTarget = opened ? 1 : 0;
     hinge = {x: openTarget * OPEN_MAX, v: 0};
     layoutSpring = {x: openTarget, v: 0};
@@ -1268,6 +1399,10 @@ export async function createScene(canvas, card, options = {}) {
   }
   return {
     resize,frame,activate,
+    isTurning(){return Math.abs(hinge.x-openTarget*OPEN_MAX)>.005 || Math.abs(layoutSpring.x-openTarget)>.005;},
+    greetEntry(){if(!reducedMotion)entryWave=1;},
+    setFocus(page=0){focusTarget=openTarget>.5?Math.max(-1,Math.min(1,page)):0;},
+    getFocus(){return focusTarget;},
     get activeCutout(){return lastPickName;},
     async upload(cancelled,yieldFrame) {
       if (!renderer.initTexture) return;
@@ -1293,7 +1428,7 @@ export async function createScene(canvas, card, options = {}) {
       }
     },
     tapCutout(clientX,clientY) {
-      if(openTarget || hinge.x>.25 || !raycastCard(clientX,clientY)) return false;
+      if(openTarget || hinge.x>.25 || Math.abs(outer.rotation.y)>1.45 || !raycastCard(clientX,clientY)) return false;
       for(const hit of raycaster.intersectObjects(cutouts,false)) {
         const layer=rigByMesh.get(hit.object);
         if(!layer.rig.contains(hit.uv)) continue;
@@ -1316,8 +1451,8 @@ export async function createScene(canvas, card, options = {}) {
     setOpen(open) {
       const next = open ? 1 : 0;
       if (next !== openTarget) {
-        if (next === 1) triggerBurst();
-        else { insideReaction = 0; burstTimer = 0; }
+        if (next === 1) { triggerBurst(); inkUniform.value = reducedMotion ? 1 : 0; sealSparkled = reducedMotion; }
+        else { insideReaction = 0; burstTimer = 0; focusTarget = 0; }
         dragging = false;
         orbitX = 0;
         orbitY = 0;
@@ -1352,8 +1487,8 @@ export async function createScene(canvas, card, options = {}) {
       if (Number.isFinite(vyPx)) {
         sweepWind.y = THREE.MathUtils.clamp(sweepWind.y - vyPx * 0.005, -4, 4);
       }
-      const hit = raycastCover(clientX, clientY);
-      hoverSpot=hit?.local || null;
+      const hit = openTarget > .5 ? pickSpread(clientX, clientY) : raycastCover(clientX, clientY);
+      hoverSpot = (!openTarget && hit?.local) ? hit.local : null;
       if (hit) {
         // Place the pointer lamp just above the card surface where the cursor points.
         const inCenter = center.worldToLocal(hit.point.clone());
@@ -1367,7 +1502,7 @@ export async function createScene(canvas, card, options = {}) {
     setOrbit(rotX, rotY, isDragging = true) {
       dragging = Boolean(isDragging);
       orbitX = THREE.MathUtils.clamp(Number.isFinite(rotX) ? rotX : 0, -ORBIT_LIMIT.pitch, ORBIT_LIMIT.pitch);
-      orbitY = THREE.MathUtils.clamp(Number.isFinite(rotY) ? rotY : 0, -ORBIT_LIMIT.yaw, ORBIT_LIMIT.yaw);
+      orbitY = THREE.MathUtils.clamp(Number.isFinite(rotY) ? rotY : 0, -yawLimit(), yawLimit());
       if (dragging) {
         orbitVX = 0;
         orbitVY = 0;
@@ -1376,6 +1511,7 @@ export async function createScene(canvas, card, options = {}) {
     recenter() {
       dragging = pointerOver = false;
       hoverSpot=null;
+      focusTarget=0;
       hoverX = hoverY = lampWanted = tiltX = tiltY = 0;
       orbitX = orbitY = orbitVX = orbitVY = 0;
     },
@@ -1479,7 +1615,7 @@ export async function createScene(canvas, card, options = {}) {
         if (node.isMesh) owned.add(node.geometry);
         if (node.material) {
           owned.add(node.material);
-          if (node.material.map && node.material.map !== glintTex) owned.add(node.material.map);
+          if (node.material.map && node.material.map !== glintTex && node.material.map !== glowTex && node.material.map !== filigreeTex) owned.add(node.material.map);
         }
       });
       for (const resource of owned) resource.dispose();
@@ -1493,13 +1629,11 @@ export async function createScene(canvas, card, options = {}) {
         snowfallTex.dispose();
       }
       if (glowSpriteMat) {
-        glowSpriteMat.map && glowSpriteMat.map.dispose();
         glowSpriteMat.dispose();
       }
       if (glowLight) glowLight.dispose();
       burstGeo.dispose();
       burstMat.dispose();
-      sparkleTex.dispose();
       hoverLamp.dispose();
       shadowPlane.geometry.dispose();
       shadowMat.dispose();
@@ -1532,6 +1666,69 @@ function pixelsToCanvas(pixels) {
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (ctx) ctx.putImageData(new ImageData(pixels, size, size), 0, 0);
+  return canvas;
+}
+
+function makeFiligreeCanvas() {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const cx = size / 2, cy = size / 2;
+    const veil = ctx.createRadialGradient(cx, cy, 40, cx, cy, 232);
+    veil.addColorStop(0, "rgba(255, 246, 220, 0.10)");
+    veil.addColorStop(0.72, "rgba(232, 188, 108, 0.08)");
+    veil.addColorStop(1, "rgba(232, 188, 108, 0)");
+    ctx.fillStyle = veil;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 232, 0, Math.PI * 2);
+    ctx.fill();
+
+    const gold = ctx.createLinearGradient(40, 40, size - 40, size - 40);
+    gold.addColorStop(0, "rgba(196, 144, 72, 0.72)");
+    gold.addColorStop(0.35, "rgba(255, 240, 186, 0.92)");
+    gold.addColorStop(0.68, "rgba(212, 162, 84, 0.80)");
+    gold.addColorStop(1, "rgba(255, 236, 178, 0.88)");
+
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 1.65;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 214, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.setLineDash([5, 8]);
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 196, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8;
+      const rx = cx + 214 * Math.cos(a), ry = cy + 214 * Math.sin(a);
+      if (i % 4 === 0) {
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(a);
+        ctx.fillStyle = "rgba(255, 244, 198, 0.95)";
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.quadraticCurveTo(1.8, -1.8, 10, 0);
+        ctx.quadraticCurveTo(1.8, 1.8, 0, 10);
+        ctx.quadraticCurveTo(-1.8, 1.8, -10, 0);
+        ctx.quadraticCurveTo(-1.8, -1.8, 0, -10);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "rgba(232, 188, 106, 0.76)";
+        ctx.beginPath();
+        ctx.arc(rx, ry, i % 2 ? 2.2 : 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
   return canvas;
 }
 

@@ -1,5 +1,5 @@
-import {place,printFace,bowCut} from './cuts.js?v=40';
-import { loadCardFonts } from './slotText.js?v=40';
+import {place,printFace,bowCut} from './cuts.js?v=42';
+import { loadCardFonts } from './slotText.js?v=42';
 
 // Public links can point at either the album or an individual chapter.
 // Resolve every art URL against that chapter, once, independent of the URL bar.
@@ -8,17 +8,36 @@ export function folderFor(id) {
   if (!/^card-(0[1-9]|1[0-4])$/.test(id)) throw new Error('无效的贺卡编号');
   return new URL('../' + id + '/',import.meta.url);
 }
+// Include body transfer in the timeout. Retry a broken network connection
+// once, but never restart a request superseded by a more recent tap.
+async function fetchCardFile(url,options,read) {
+  const {signal}=options;
+  for(let attempt=0;attempt<2;attempt++) {
+    const request=new AbortController();
+    const abort=()=>request.abort();
+    signal.addEventListener('abort',abort,{once:true});
+    const timer=setTimeout(abort,12000);
+    try {
+      const res=await fetch(url,{...options,signal:request.signal,cache:attempt?'reload':'default'});
+      if(!res.ok)throw Object.assign(new Error(url+' HTTP '+res.status),{status:res.status});
+      return await read(res);
+    } catch(error) {
+      if(signal.aborted||attempt||error.status===404)throw error;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort',abort);
+    }
+  }
+}
 async function json(url) {
-  const response=await fetch(url,{cache:'no-store'});
+  const response=await fetch(url+revision);
   if (!response.ok) throw new Error(url+' HTTP '+response.status);
   return response.json();
 }
 
-async function unpack(folder,background) {
+async function unpack(folder,options) {
   const url=new URL('art/press.bin'+revision,folder);
-  const res=await fetch(url,{priority:background?'low':'high'});
-  if(!res.ok) throw new Error('装帧文件 HTTP '+res.status);
-  const data=await res.arrayBuffer();
+  const data=await fetchCardFile(url,options,res=>res.arrayBuffer());
   const size=new DataView(data).getUint32(0,true);
   if(size>data.byteLength-4) throw new Error('贺卡文件不完整');
   const info=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size)));
@@ -55,14 +74,36 @@ async function decode(blob,name) {
   } finally {URL.revokeObjectURL(objectURL);}
 }
 
-async function prepare(folder, background, onMetadata) {
+// Start a bounded number of decodes. Rapid taps can then cancel a job before
+// it has submitted an entire card's bitmaps to the browser's decoder pool.
+function decoder(job) {
+  const queue=[];
+  let active=0;
+  function drain() {
+    while(queue.length && active<(job.background?2:6)){
+      const {name,packed,resolve,reject}=queue.shift();
+      if(job.cancelled){reject(new Error('已切换贺卡'));continue;}
+      active++;
+      Promise.resolve().then(()=>decode(new Blob([packed.part(name)],{type:'image/webp'}),name))
+        .then(resolve,reject).finally(()=>{active--;drain();});
+    }
+  }
+  return (packed,name)=>new Promise((resolve,reject)=>{
+    queue.push({packed,name,resolve,reject});
+    drain();
+  });
+}
+
+async function prepare(folder, job, onMetadata, transfer) {
   const path = name => folder ? new URL(name,folder).href : name;
-  const [card,packed]=await Promise.all([
-    json(path('./card.json')).then(card=>{onMetadata?.(card);return card;}),
-    folder ? unpack(folder,background).catch(()=>null) : null
-  ]);
-  const [layout,manifest]=packed ? [packed.layout,packed.manifest] :
+  const [card,packed]=transfer ? await transfer : [await json(path('./card.json')),null];
+  if(job.cancelled)throw new Error('已切换贺卡');
+  onMetadata?.(card);
+  // The glow's adjusted coordinates belong to this decode, not the archive.
+  const [layout,manifest]=packed ? [{...packed.layout},packed.manifest] :
     await Promise.all([json(path('./art/layout.json')),json(path('./art/baked/manifest.json'))]);
+  if(job.cancelled)throw new Error('已切换贺卡');
+  if(layout.glow)layout.glow={...layout.glow,at:[...layout.glow.at]};
   for (const key of ['title','greeting','message','signature']) {
     if(typeof card[key]!=='string') throw new Error('缺少贺卡文字 '+key);
   }
@@ -70,17 +111,18 @@ async function prepare(folder, background, onMetadata) {
   const fonts=ready?null:loadCardFonts(card);
   const entries=new Map(manifest.entries.map(entry=>[entry.name,entry]));
   const cache=new Map();
+  const decodeImage=decoder(job);
   function image(name) {
     if (cache.has(name)) return cache.get(name);
     if (packed) {
-      const task=decode(new Blob([packed.part(name)],{type:'image/webp'}),name);
+      const task=decodeImage(packed,name);
       cache.set(name,task);
       return task;
     }
     cache.set(name,new Promise((resolve,reject)=>{
       const img=new Image();
       img.decoding='async';
-      if (background) img.fetchPriority='low';
+      if (job.background) img.fetchPriority='low';
       img.onload=()=>resolve(img);
       img.onerror=()=>reject(new Error('无法读取 '+path(name)));
       img.src=path(name)+revision;
@@ -107,7 +149,11 @@ async function prepare(folder, background, onMetadata) {
     })),
     image(layout.motifs[0].src), image(layout.motifs[1].src),
     ready?Promise.all(['left','right','sheet','back'].map(image)):null,fonts
-  ]);
+  ]).catch(error=>{
+    job.cancelled=true;
+    for(const task of cache.values())task.then(img=>img.close?.(),()=>{});
+    throw error;
+  });
   const id=manifest.card;
   const face=packed?.trimmed ? baseImg : printFace(baseImg,id);
   if(!packed?.trimmed)for(const key of ['normal','surface'])coverReliefImgs[key]=printFace(coverReliefImgs[key],id,key);
@@ -137,28 +183,77 @@ async function prepare(folder, background, onMetadata) {
 export function assetShelf() {
   // Keep at most three sets of decoded art. The album owns any GPU resources.
   const cache=new Map();
+  // Only the 14 validated ids can enter this map (~22 MB total). Settled
+  // transfers contain compressed bytes only, never bitmaps or GPU objects.
+  const transfers=new Map();
+  function transfer(id,background) {
+    const folder=folderFor(id);
+    if(transfers.has(id))return transfers.get(id).promise;
+    const controller=new AbortController();
+    const options={priority:background?'low':'high',signal:controller.signal};
+    const entry={controller};
+    transfers.set(id,entry);
+    const forget=()=>{if(transfers.get(id)===entry)transfers.delete(id);};
+    entry.promise=Promise.all([
+      fetchCardFile(new URL('card.json'+revision,folder),options,res=>res.json()),
+      unpack(folder,options).catch(error=>{
+        // The compact public build has no separate unbundled source artwork.
+        if(controller.signal.aborted||error.status!==404||folder.hostname.endsWith('.github.io'))throw error;
+        return null;
+      })
+    ]).then(result=>{
+      entry.controller=null;
+      if(!result[1])forget();
+      return result;
+    },error=>{
+      controller.abort();forget();throw error;
+    });
+    return entry.promise;
+  }
+  async function prefetch(id) {
+    if(document.hidden||navigator.connection?.saveData)return false;
+    try {return !!(await transfer(id,true))[1];}
+    catch {return false;}
+  }
   function drop(id) {
     const entry=cache.get(id);
+    if(!entry)return;
     cache.delete(id);
-    entry?.then(assets=>assets.release(),()=>{});
+    entry.cancelled=true;
+    entry.promise.then(assets=>assets.release(),()=>{});
+    const tx=transfers.get(id);
+    if(tx?.controller){transfers.delete(id);tx.controller.abort();}
   }
+  let selected;
   function get(id, background=false, onMetadata) {
+    if(!background) {
+      if(selected!==id && cache.get(selected)?.loading)drop(selected);
+      selected=id;
+    }
     if (cache.has(id)) {
       const entry=cache.get(id);
+      if(!background)entry.background=false;
       cache.delete(id); cache.set(id,entry);
-      return entry;
+      return entry.promise;
     }
-    const promise=prepare(folderFor(id),background,onMetadata);
-    cache.set(id,promise);
-    promise.catch(()=>{if (cache.get(id)===promise) cache.delete(id);});
+    const job={background,loading:true,cancelled:false};
+    job.promise=prepare(folderFor(id),job,onMetadata,transfer(id,background));
+    cache.set(id,job);
+    job.promise.then(()=>{job.loading=false;},()=>{
+      if(cache.get(id)===job)cache.delete(id);
+    });
     if (cache.size>3) drop(cache.keys().next().value);
-    return promise;
+    return job.promise;
   }
-  return {get,clear:()=>{for(const id of cache.keys())drop(id);},get size(){return cache.size;},
+  return {get,prefetch,clear(){
+      for(const id of cache.keys())drop(id);
+      for(const entry of transfers.values())entry.controller?.abort();
+      transfers.clear();
+    },get size(){return cache.size;},
     keep(ids) {
       for(const key of cache.keys()) if (!ids.includes(key)) drop(key);
     }
   };
 }
 
-export const localAssets = () => prepare(null,false);
+export const localAssets = () => prepare(null,{background:false});

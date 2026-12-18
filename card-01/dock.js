@@ -1,6 +1,6 @@
 // The film strip is the only swipe surface. A drag on the paper can always
 // turn the 3D card without unexpectedly changing the couple's photograph.
-export function bindDock(links, choose, reduced) {
+export function bindDock(links, choose, reduced, onFinale) {
   const film=document.querySelector('#film');
   const prev=document.querySelector('#prev'), next=document.querySelector('#next');
   const total=links.length;
@@ -28,7 +28,8 @@ export function bindDock(links, choose, reduced) {
       else links[k].removeAttribute('aria-current');
     }
     for(const [button,dir,label] of [[prev,-1,'上一张'],[next,1,'下一张']]) {
-      const hint=label+' · '+links[cycle(i+dir)].dataset.title;
+      const toFinale=onFinale && dir===1 && i===total-1;
+      const hint=label+' · '+(toFinale?'四时礼成':links[cycle(i+dir)].dataset.title);
       button.title=hint;
       button.setAttribute('aria-label',hint);
     }
@@ -44,6 +45,11 @@ export function bindDock(links, choose, reduced) {
     choose(target,direction);
   }
   function step(dir) {
+    if(onFinale && dir>0 && index===total-1) {
+      cancelWheel();
+      onFinale();
+      return;
+    }
     move(index+dir,dir);
     if(film.contains(document.activeElement)) links[index].focus({preventScroll:true});
   }

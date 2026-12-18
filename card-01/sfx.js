@@ -343,6 +343,15 @@ export function createSfx(theme = 'wedding', toggleButton) {
       playNoiseBurst(audioCtx, { delay: 0, duration: 0.22, freq: 1900, sweepTo: 750, q: 1.3, gainPeak: 0.12 });
       playTone(audioCtx, { delay: 0.14, freq: 155, endFreq: 85, type: 'sine', duration: 0.12, gainPeak: 0.08 });
     },
+    playFinale() {
+      const audioCtx = ensureCtx();
+      if (!audioCtx) return;
+      // Warm ascending pentatonic jade & golden lantern chord
+      [1046.5, 1174.66, 1318.51, 1567.98, 1760.0].forEach((f, idx) => {
+        playTone(audioCtx, { delay: 0.05 + idx * 0.085, freq: f, type: 'sine', duration: 1.25, gainPeak: 0.048 });
+      });
+      playNoiseBurst(audioCtx, { delay: 0.04, duration: 0.34, freq: 950, sweepTo: 2100, q: 1.8, gainPeak: 0.05 });
+    },
     playWhoosh(speed = 1) {
       const nowMs = performance.now();
       if (nowMs - lastWhoosh < 420) return;
