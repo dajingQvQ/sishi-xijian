@@ -1,5 +1,5 @@
-import {place,printFace,bowCut} from './cuts.js?v=43';
-import { loadCardFonts } from './slotText.js?v=43';
+import {place,printFace,bowCut} from './cuts.js?v=42';
+import { loadCardFonts } from './slotText.js?v=42';
 
 // Public links can point at either the album or an individual chapter.
 // Resolve every art URL against that chapter, once, independent of the URL bar.
@@ -35,8 +35,8 @@ async function json(url) {
   return response.json();
 }
 
-async function unpack(folder,options,artRevision) {
-  const url=new URL('art/press.bin'+artRevision,folder);
+async function unpack(folder,options) {
+  const url=new URL('art/press.bin'+revision,folder);
   const data=await fetchCardFile(url,options,res=>res.arrayBuffer());
   const size=new DataView(data).getUint32(0,true);
   if(size>data.byteLength-4) throw new Error('贺卡文件不完整');
@@ -79,7 +79,6 @@ async function decode(blob,name) {
 function decoder(job) {
   const queue=[];
   let active=0;
-  job.promote=drain;
   function drain() {
     while(queue.length && active<(job.background?2:6)){
       const {name,packed,resolve,reject}=queue.shift();
@@ -181,9 +180,8 @@ async function prepare(folder, job, onMetadata, transfer) {
   return {id,card,layout,baseImg:face,coverReliefImgs,itemImages,motifImg,backMotifImg,prints,retain,release,artBlob};
 }
 
-export function assetShelf({bound=false,artRevision=revision,reuse,ahead=false}={}) {
-  // One active set, both neighbours, and optionally a second in the lead direction.
-  const limit=ahead?4:3;
+export function assetShelf() {
+  // Keep at most three sets of decoded art. The album owns any GPU resources.
   const cache=new Map();
   // Only the 14 validated ids can enter this map (~22 MB total). Settled
   // transfers contain compressed bytes only, never bitmaps or GPU objects.
@@ -196,16 +194,14 @@ export function assetShelf({bound=false,artRevision=revision,reuse,ahead=false}=
     const entry={controller};
     transfers.set(id,entry);
     const forget=()=>{if(transfers.get(id)===entry)transfers.delete(id);};
-    // Published pages already contain the exact text in the archive header.
-    // Local edits to card.json still take precedence on the development server.
-    const metadata=()=>fetchCardFile(new URL('card.json'+revision,folder),options,res=>res.json());
-    const archive=unpack(folder,options,artRevision).catch(error=>{
-      if(controller.signal.aborted||error.status!==404||bound)throw error;
-      return null;
-    });
-    const pair=bound ? archive.then(async pack=>[pack.print?JSON.parse(pack.print):await metadata(),pack])
-                     : Promise.all([metadata(),archive]);
-    entry.promise=pair.then(result=>{
+    entry.promise=Promise.all([
+      fetchCardFile(new URL('card.json'+revision,folder),options,res=>res.json()),
+      unpack(folder,options).catch(error=>{
+        // The compact public build has no separate unbundled source artwork.
+        if(controller.signal.aborted||error.status!==404||folder.hostname.endsWith('.github.io'))throw error;
+        return null;
+      })
+    ]).then(result=>{
       entry.controller=null;
       if(!result[1])forget();
       return result;
@@ -236,21 +232,17 @@ export function assetShelf({bound=false,artRevision=revision,reuse,ahead=false}=
     }
     if (cache.has(id)) {
       const entry=cache.get(id);
-      if(!background){entry.background=false;entry.promote?.();}
+      if(!background)entry.background=false;
       cache.delete(id); cache.set(id,entry);
       return entry.promise;
     }
     const job={background,loading:true,cancelled:false};
-    const art=reuse?.(id);
-    if(art) {
-      art.retain();
-      job.promise=Promise.resolve(art);
-    } else job.promise=prepare(folderFor(id),job,onMetadata,transfer(id,background));
+    job.promise=prepare(folderFor(id),job,onMetadata,transfer(id,background));
     cache.set(id,job);
     job.promise.then(()=>{job.loading=false;},()=>{
       if(cache.get(id)===job)cache.delete(id);
     });
-    if (cache.size>limit) drop(cache.keys().next().value);
+    if (cache.size>3) drop(cache.keys().next().value);
     return job.promise;
   }
   return {get,prefetch,clear(){

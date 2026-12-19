@@ -1,6 +1,6 @@
 // The film strip is the only swipe surface. A drag on the paper can always
 // turn the 3D card without unexpectedly changing the couple's photograph.
-export function bindDock(links, choose, reduced, onFinale, press) {
+export function bindDock(links, choose, reduced, onFinale) {
   const film=document.querySelector('#film');
   const prev=document.querySelector('#prev'), next=document.querySelector('#next');
   const total=links.length;
@@ -116,17 +116,8 @@ export function bindDock(links, choose, reduced, onFinale, press) {
       else snap(wheelOrigin,amount);
     },116);
   },{passive:false});
-  // Use the press interval to prepare the departing frame. Navigation
-  // stays on click, so a cancelled touch can never turn a page.
-  for(const [button,dir] of [[prev,-1],[next,1]]) {
-    button.addEventListener('pointerdown',e=>{
-      if(e.isPrimary && e.button===0 && !(dir>0 && index===total-1 && onFinale))
-        press?.(cycle(index+dir),dir);
-    },{passive:true});
-    for(const type of ['pointercancel','pointerleave','pointerup'])
-      button.addEventListener(type,()=>press?.(index,0),{passive:true});
-    button.addEventListener('click',()=>step(dir));
-  }
+  prev.addEventListener('click',()=>step(-1));
+  next.addEventListener('click',()=>step(1));
   function edges() {
     const left=film.scrollLeft>2,right=film.scrollLeft+film.clientWidth<film.scrollWidth-2;
     film.classList.toggle('soft-left',left);

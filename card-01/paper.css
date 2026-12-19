@@ -573,11 +573,6 @@ main[data-ready=true] .space { animation:land .82s var(--ease) backwards; }
   animation:weave 14s linear infinite;opacity:.76;}
 .filament.fine {stroke-width:1.25;animation:weave 19s linear reverse infinite;stroke-dasharray:40 18 3 531;}
 @keyframes weave {to{stroke-dashoffset:-1184;}}
-/* Keep the silk floating on its own layer. Avoid re-rasterising its full
-   SVG for the small gold dashes while the paper hinge is moving. */
-main[data-motion] .filament {animation-play-state:paused;}
-.stage canvas {will-change:transform;}
-.dock button.step:active:not(:disabled),#toggle:active:not(:disabled) {transition-duration:65ms;}
 .flight {position:absolute;inset:0;pointer-events:none;transition:transform 1.24s var(--ease);--wing:#d86854;}
 :is([data-card=card-04],[data-card=card-05],[data-card=card-06],[data-card=card-07]) .flight {--wing:#549e98;}
 :is([data-card=card-08],[data-card=card-09],[data-card=card-12]) .flight {--wing:#6477ac;}

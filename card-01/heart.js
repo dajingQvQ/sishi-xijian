@@ -1,4 +1,4 @@
-import { makeLagoon } from './lagoon.js?v=43';
+import { makeLagoon } from './lagoon.js?v=42';
 
 const {min,max,sin,cos,PI,exp}=Math;
 const clamp=x=>min(1,max(0,x));

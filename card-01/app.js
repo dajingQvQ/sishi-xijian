@@ -1,11 +1,11 @@
-import { heartWelcome } from './heart.js?v=43';
-import { foldedPaper } from './paper3d.js?v=43';
-import { createSfx } from './sfx.js?v=43';
-import { assetShelf, folderFor } from './assets.js?v=43';
-import { bindDock } from './dock.js?v=43';
-import { paperAir } from './petals.js?v=43';
-import { coverGlide } from './glide.js?v=43';
-import { createFinale } from './finale.js?v=43';
+import { heartWelcome } from './heart.js?v=42';
+import { foldedPaper } from './paper3d.js?v=42';
+import { createSfx } from './sfx.js?v=42';
+import { assetShelf, folderFor } from './assets.js?v=42';
+import { bindDock } from './dock.js?v=42';
+import { paperAir } from './petals.js?v=42';
+import { coverGlide } from './glide.js?v=42';
+import { createFinale } from './finale.js?v=42';
 
 const $ = selector=>document.querySelector(selector);
 const main=$('main'), stage=$('#stage'), proof=$('.proof'), splash=$('#splash');
@@ -24,20 +24,11 @@ const WASHES={
 };
 const links=Array.from(document.querySelectorAll('.mini'));
 const ids=links.map(a=>a.dataset.card);
-const artVersion=main.dataset.artVersion||main.dataset.version;
-const glide=coverGlide(stage,paper,links,reduced,artVersion);
-const published=location.hostname.endsWith('.github.io');
-// A roomy desktop may omit the memory hint. Keep the phone budget
-// conservative and respect explicit limits on data usage.
-const roomyDesktop=matchMedia('(min-width:900px) and (pointer:fine)').matches &&
-  (navigator.deviceMemory||4)>=4;
-const ahead=(navigator.deviceMemory>=8 || roomyDesktop) && !navigator.connection?.saveData &&
-  !/2g/.test(navigator.connection?.effectiveType||'');
-const cache=assetShelf({ahead,bound:published,artRevision:published?'?v='+artVersion:undefined,
-  reuse:id=>album?.art(id)});
+const glide=coverGlide(stage,paper,links,reduced,main.dataset.version);
+const cache=assetShelf();
 const sfx=createSfx('wedding',$('#music-toggle'));
 const air=paperAir($('.petals'),reduced);
-const engine=import('./album.js?v=43');
+const engine=import('./album.js?v=42');
 let album,scene,open=false,fortunes=[],index=0,timer,noticeTimer;
 let currentPrint=null;
 let current=-1, generation=0, warmTimer, flat=false, entered=false, restored=false;
@@ -69,15 +60,7 @@ function openFinale() {
   album?.pause(true);air.pause(true);
   finale.open();
 }
-const dock=bindDock(links,choose,reduced,openFinale,(i,dir)=>{
-  if(!dir){album?.releasePress();return;}
-  if(!entered||flat||!album)return;
-  album.press(dir);
-  if(!album.ready(ids[i])) {
-    glide.prefetch(ids[i]);
-    cache.prefetch(ids[i]);
-  }
-});
+const dock=bindDock(links,choose,reduced,openFinale);
 const resetGestures=bindStage();
 
 
@@ -120,7 +103,7 @@ function flip() {
     return;
   }
   album?.interact();
-  quietInk(650);
+  glide.finish();
   if(open && (document.activeElement===read||document.activeElement===surprise)) toggle.focus();
   open=!open;
   hideFortune();
@@ -182,7 +165,7 @@ function wireControls() {
     resetGestures();hideFortune();
     if(current<0){choose(dock.index);return;}
     dock.mark(current);
-    proof.src=new URL('art/preview.webp?v='+artVersion,folderFor(ids[current])).href;
+    proof.src=new URL('art/preview.webp?v='+main.dataset.version,folderFor(ids[current])).href;
     scene=foldedPaper(stage,currentPrint,reduced,0,open);
     main.dataset.renderer=scene?'css3d':'flat';
     syncControls();
@@ -195,7 +178,6 @@ function wireControls() {
     else if(current===dock.index)prepareNeighbours(current,1);
   });
   retry.addEventListener('click',recover3D);
-  toggle.addEventListener('pointerdown',()=>album?.interact(false),{passive:true});
   toggle.addEventListener('click',flip);
   read.addEventListener('click',showReader);
   $('#dismiss').addEventListener('click',()=>reader.close());
@@ -257,7 +239,6 @@ function wireControls() {
     if(event.persisted) {album?.pause(true);air.pause(true);return;}
     generation++;
     clearTimeout(warmTimer);
-    clearTimeout(inkTimer);
     glide.reset();
     finale.dispose();
     cache.clear();
@@ -405,7 +386,7 @@ function applyCard(i,card,direction) {
   main.dataset.card=ids[i];
   main.dataset.renderer=scene?.css3d?'css3d':scene?'webgl':'flat';
   proof.alt=card.title+' · 纸雕贺卡封面';
-  if(!scene) proof.src=new URL('art/preview.webp?v='+artVersion,folderFor(ids[i])).href;
+  if(!scene) proof.src=new URL('art/preview.webp?v='+main.dataset.version,folderFor(ids[i])).href;
   hideFortune();
   current=i;
   toggle.disabled=false;
@@ -424,44 +405,30 @@ function reveal() {
   if(flat&&!scene)recover3D();
 }
 const at=(i,delta)=>ids[(i+delta+ids.length)%ids.length];
-function nearby(i,dir) {
-  const list=[at(i,dir),at(i,-dir)];
-  if(ahead)list.push(at(i,dir*2));
-  return list;
-}
-let inkTimer;
-function quietInk(ms) {
-  clearTimeout(inkTimer);
-  main.dataset.motion='true';
-  inkTimer=setTimeout(()=>{delete main.dataset.motion;},ms);
-}
 function prepareNeighbours(i,direction) {
   if(navigator.connection?.saveData || flat || document.hidden) return;
   clearTimeout(warmTimer);
   const ticket=generation;
   const priority=direction||1;
-  const neighbours=nearby(i,priority);
+  const neighbours=[at(i,priority),at(i,-priority)];
   album?.keep(neighbours);
   cache.keep([ids[i],...neighbours]);
   const here=()=>ticket===generation && current===i && !document.hidden && dock.index===i;
   const warm=async (id,n)=>{
     glide.prefetch(id);
-    if(album?.art(id))return;
     try {
       const assets=await cache.get(id,true);
       if(here())album?.prime(assets,n);
     } catch { /* A real selection can retry a failed prediction. */ }
   };
-  // Finish both neighbours before giving a third scene any decoder time.
-  // All more distant cards stay compressed, one transfer at a time.
+  // Start while the swans are still entering. Keep only compressed bytes
+  // beyond the two adjacent scenes, one low-priority transfer at a time.
   warmTimer=setTimeout(async()=>{
     if(!here())return;
-    await Promise.all(neighbours.slice(0,2).map(warm));
-    if(!here())return;
-    if(ahead)await warm(neighbours[2],2);
-    if(/2g|3g/.test(navigator.connection?.effectiveType||''))return;
+    await Promise.all(neighbours.map(warm));
+    if(!here()||/2g|3g/.test(navigator.connection?.effectiveType||''))return;
     const max=navigator.connection?.type==='cellular'?3:ids.length-2;
-    for(let d=ahead?3:2;d<=max && here();d++){
+    for(let d=2;d<=max && here();d++){
       const id=at(i,d*priority);
       if(d<=3)glide.prefetch(id);
       await cache.prefetch(id);
@@ -496,8 +463,7 @@ async function choose(i,direction=0,restore=false) {
   const ready=album?.ready(id);
   const preview=switching && !flat && !ready && glide.start(id,direction);
   if(switching) {
-    quietInk(445);
-    const keep=[id,...nearby(i,direction||1)];
+    const keep=[id,at(i,1),at(i,-1)];
     cache.keep(keep);
     album?.keep(keep);
     read.hidden=surprise.hidden=true;
@@ -512,21 +478,14 @@ async function choose(i,direction=0,restore=false) {
   if(current>=0&&!restore) sfx.turnPage();
   if(open) hideFortune();
   if(current<0 && ids[i]!==main.dataset.initial) {
-    proof.src=new URL('art/preview.webp?v='+artVersion,folderFor(ids[i])).href;
+    proof.src=new URL('art/preview.webp?v='+main.dataset.version,folderFor(ids[i])).href;
   }
   let card,print;
   try {
-    // Overlap the adjacent downloads with the first GPU compilation.
-    const images=cache.get(id,false,value=>{
-      card=value;
-      if(current>=0||token!==generation||navigator.connection?.saveData||
-         /2g|3g/.test(navigator.connection?.effectiveType||''))return;
-      for(const delta of [1,-1]){
-        const neighbour=at(i,delta);
-        glide.prefetch(neighbour);
-        cache.prefetch(neighbour);
-      }
-    });
+    // Coalesce very quick adjacent selections before starting expensive work.
+    if(current>=0 && !ready) await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(token!==generation) return;
+    const images=cache.get(ids[i],false,value=>card=value);
     const [assets,api]=await Promise.all([images,engine]);
     if(token!==generation) return;
     card=assets.card;
@@ -539,7 +498,7 @@ async function choose(i,direction=0,restore=false) {
         // Keep the same GPU for the whole album, including the first frame.
         // High-density mobile canvases already supersample the paper edge.
         const gl=paper.getContext('webgl2',{
-          alpha:true,depth:true,antialias:false,
+          alpha:true,depth:true,antialias:!matchMedia('(max-width:680px)').matches,
           powerPreference:'high-performance'
         });
         if(!gl||gl.isContextLost()) {
@@ -549,7 +508,7 @@ async function choose(i,direction=0,restore=false) {
       }
     }
     if(useWebGL) {
-      if(!album) album=api.createAlbum(paper,reduced,ahead);
+      if(!album) album=api.createAlbum(paper,reduced);
       const next=await album.present(assets,preview?0:direction,stamp,()=>i===current && open);
       if(token!==generation || !next) return;
       resetGestures();

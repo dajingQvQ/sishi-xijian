@@ -16,11 +16,11 @@
  *
  * All imports are relative (same-origin). No remote requests, no repo paths.
  */
-import { localAssets } from "./assets.js?v=43";
-import { trim, angleFor } from "./cuts.js?v=43";
-import { rigCutout } from "./ornaments.js?v=43";
-import { raisedPaper } from "./relief.js?v=43";
-import { passage } from "./passage.js?v=43";
+import { localAssets } from "./assets.js?v=42";
+import { trim, angleFor } from "./cuts.js?v=42";
+import { rigCutout } from "./ornaments.js?v=42";
+import { raisedPaper } from "./relief.js?v=42";
+import { passage } from "./passage.js?v=42";
 import * as THREE from "./vendor/three.module.min.js";
 import {
   CARD_W,
@@ -55,7 +55,7 @@ import {
   CARD_SHADOW_PAD_X,
   CARD_SHADOW_PAD_Y,
   CARD_SHADOW_OFFSET,
-} from "./surfaces.js?v=43";
+} from "./surfaces.js?v=42";
 import { createLampGate } from "./lampGate.js";
 import {
   DEFAULT_WINTER_LIVE,
@@ -68,9 +68,9 @@ import {
   coverPxToLocal,
   installMoverShader,
 } from "./live.js";
-import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=43";
-import { fitStage, nearLimit } from "./framing.js?v=43";
-import { drawCardSlotsOnSheet } from "./slotText.js?v=43";
+import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=42";
+import { fitStage, nearLimit } from "./framing.js?v=42";
+import { drawCardSlotsOnSheet } from "./slotText.js?v=42";
 
 /* ── Constants mirrored from the engine ── */
 
@@ -212,7 +212,7 @@ export async function createScene(canvas, card, options = {}) {
   const key = new THREE.DirectionalLight(0xfff6e6, 1.78);
   key.position.set(6.2, 4.5, 2.45);
   key.castShadow = true;
-  const shadowSize=canvas.clientWidth>680?768:512;
+  const shadowSize=canvas.clientWidth>680?1024:512;
   key.shadow.mapSize.set(shadowSize,shadowSize);
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 20;
@@ -783,8 +783,8 @@ export async function createScene(canvas, card, options = {}) {
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const motion = reducedMotion ? 0 : 1;
-  const hingeParams=reducedMotion ? HINGE_SPRING_REDUCED : {stiffness:143,damping:18.6};
-  const pageSpring={stiffness:LAYOUT_SPRING.stiffness*2.04,damping:LAYOUT_SPRING.damping*1.45};
+  const hingeParams=reducedMotion ? HINGE_SPRING_REDUCED : {stiffness:90,damping:14};
+  const pageSpring={stiffness:LAYOUT_SPRING.stiffness*1.45,damping:LAYOUT_SPRING.damping*1.2};
 
   const burstCount = reducedMotion ? 0 : 84;
   let visibleFlecks=0, burstLife=0;
@@ -1326,17 +1326,13 @@ export async function createScene(canvas, card, options = {}) {
     }
 
     burstParticles.visible = burstTimer>0;
-    // Refresh the depth pass at full rate for moving geometry. In the open
-    // pose only the diorama moves, and it has its own projected silhouettes.
-    // Tiny breathing angles used to invalidate the map on every idle frame.
-    const shifting=dragging || Math.abs(arrival)>.001 ||
+    // Once the opened book is still, all casters are stationary. The moving
+    // diorama has its own projected silhouettes, independent of this map.
+    key.shadow.autoUpdate = progress!==1 || layoutSpring.v!==0 || dragging ||
       Math.abs(outer.rotation.x-targetRotX)+Math.abs(outer.rotation.y-targetRotY)+
+      Math.abs(outer.rotation.z)+Math.abs(outer.position.y)+Math.abs(arrival)+
       Math.abs(keyTarget.position.x-(hoverX+orbitY*.4)*1.2)+
-      Math.abs(keyTarget.position.y-(-hoverY-orbitX*.4)*.9)>.006;
-    const settled=hinge.v===0 && layoutSpring.v===0;
-    key.shadow.autoUpdate = !settled || shifting ||
-      now-lastShadowTime >= (progress===1 ? 130 : 32);
-    if(key.shadow.autoUpdate || key.shadow.needsUpdate)lastShadowTime=now;
+      Math.abs(keyTarget.position.y-(-hoverY-orbitX*.4)*.9)>.0001;
     lampGate.update(hoverLamp, camera);
     renderer.render(scene, camera);
     if (!shared) rafId = requestAnimationFrame(frame);
@@ -1361,7 +1357,6 @@ export async function createScene(canvas, card, options = {}) {
       studio.compiled=true;
     }
   }
-  let lastShadowTime=-Infinity;
   let visited=false;
   function activate(opened=false) {
     if(visited) {
@@ -1426,7 +1421,7 @@ export async function createScene(canvas, card, options = {}) {
       for (const texture of textures) {
         if(cancelled()) return;
         renderer.initTexture(texture);
-        if (performance.now()-start>2.0 || (texture.image?.width||0)>=800) {
+        if (performance.now()-start>3.8) {
           await yieldFrame();
           start=performance.now();
         }
