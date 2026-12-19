@@ -1,4 +1,4 @@
-import { folderFor } from './assets.js?v=42';
+import { folderFor } from './assets.js?v=43';
 
 // A baked cover can travel independently of the GPU. Use it only on a
 // cold jump, then align the live canvas with the *same* motion timeline.
@@ -64,14 +64,18 @@ export function coverGlide(stage,canvas,links,reduced,version) {
     const job=current;
     if(!job)return;
     const elapsed=job.entry.currentTime||0;
+    // Crossfade only the opacity the travelling preview has actually reached.
+    // Multiplying it by a second hard-coded ramp made the card blink on
+    // quick decodes, especially when opening during the landing.
+    const opacity=job.entry.effect?.getComputedTiming?.().progress ?? Math.min(1,elapsed/140);
     job.exit.cancel();
     if(elapsed<jump) {
       const landing=canvas.animate(job.travel,{...motion,fill:'none'});
       landing.currentTime=elapsed;
       job.animations.push(landing);
     }
-    const fade=job.layer.animate([{opacity:Math.min(1,elapsed/140)},{opacity:0}],
-      {duration:125,easing:'ease-out',fill:'forwards'});
+    const fade=job.layer.animate([{opacity},{opacity:0}],
+      {duration:95,easing:'ease-out',fill:'forwards'});
     job.animations.push(fade);
     fade.onfinish=()=>{
       if(current!==job)return;
