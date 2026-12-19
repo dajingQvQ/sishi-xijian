@@ -1,8 +1,8 @@
-import { createScene, createStudio } from './scene.js?v=42';
+import { createScene, createStudio } from './scene.js?v=43';
 
 // One visible renderer, one active binding and one RAF for the whole book.
 // An unfinished load is never allowed to take control after a newer request.
-export function createAlbum(canvas,reduced) {
+export function createAlbum(canvas,reduced,ahead=false) {
   const studio=createStudio(canvas);
   const {renderer,turns}=studio;
   const host=canvas.parentElement;
@@ -14,9 +14,28 @@ export function createAlbum(canvas,reduced) {
   let refresh=0, draw=0, version=0, cost=0, samples=[], slow=0, stable=0;
   let skipped=0, drawn=0;
   let source='', maxGap=0;
+  const recent=[];
+  let flipAt=0, flipCost=0;
   let lead=0, drift=0, layoutTime=0;
   const staged=new Map();
   const owners=new WeakMap();
+  let pressed=0, snapshot=null;
+  let cleanup=0;
+  let spare=null;
+  // WebGL disposal deletes dozens of textures and buffers. Do it outside
+  // the input event, retaining at most one stale view between frames.
+  function flush() {
+    clearTimeout(cleanup);
+    retire(spare);
+    spare=null;
+  }
+  function recycle(view) {
+    if(!view)return;
+    if(disposed || limit===1)return retire(view);
+    flush();
+    spare=view;
+    cleanup=setTimeout(flush,850);
+  }
   const compact=matchMedia('(max-width:680px)');
   function retire(view) {
     if(!view||!owners.has(view))return;
@@ -26,7 +45,7 @@ export function createAlbum(canvas,reduced) {
   }
   // Keep the two directions ready. Small-memory devices retain one GPU
   // neighbour, but both compressed files stay hot in the asset shelf.
-  const limit=navigator.deviceMemory && navigator.deviceMemory<=2 ? 1 : 2;
+  const limit=ahead ? 3 : navigator.deviceMemory && navigator.deviceMemory<=2 ? 1 : 2;
   let wanted=[];
   let interactionUntil=0;
   const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -42,14 +61,16 @@ export function createAlbum(canvas,reduced) {
         if(cancelled()) return;
         // Give a flip its frame budget. A foreground selection can promote
         // its already-running job without waiting for the idle queue.
-        while(job.background && !cancelled() && !document.hidden &&
-          (performance.now()<interactionUntil || (!paused && active?.isTurning?.()))) {
+        while(job.background && !cancelled() && !document.hidden && !paused &&
+          (performance.now()<interactionUntil || active?.isTurning?.())) {
           await paint();
         }
         if(cancelled())return;
         if(performance.now()-sliceStart<(job.background?2.5:5))return;
         if(job.background && window.requestIdleCallback) {
           await new Promise(resolve=>window.requestIdleCallback(resolve,{timeout:34}));
+          if(!cancelled() && job.background && !paused &&
+            (performance.now()<interactionUntil || active?.isTurning?.()))return pause();
         } else await new Promise(resolve=>setTimeout(resolve,0));
         sliceStart=performance.now();
       };
@@ -75,10 +96,19 @@ export function createAlbum(canvas,reduced) {
   }
   function discard(job) {
     job.cancelled=true;
-    retire(job.view);
+    recycle(job.view);
   }
   function keep(ids) {
     wanted=ids;
+    // A quick A → B → C → B reversal can still use the original A.
+    // Rescue it before evicting the far neighbour in the other direction.
+    const id=owners.get(spare)?.id;
+    if(id && ids.includes(id) && !staged.has(id) &&
+       [...staged.keys()].filter(key=>ids.includes(key)).length<limit) {
+      clearTimeout(cleanup);
+      staged.set(id,{view:spare,promise:Promise.resolve(spare)});
+      spare=null;
+    }
     for(const [id,job] of staged) if(!ids.includes(id)){
       staged.delete(id); discard(job);
     }
@@ -92,7 +122,7 @@ export function createAlbum(canvas,reduced) {
     });
   }
   function resetMeter() {last=slow=stable=draw=maxGap=0; samples.length=0;}
-  function resize() {needsSize=true; resetMeter(); wake();}
+  function resize() {snapshot=null;needsSize=true;resetMeter();wake();}
   const observer = typeof ResizeObserver==='function' ? new ResizeObserver(resize) : null;
   observer?.observe(host);
   window.addEventListener('resize',resize);
@@ -124,13 +154,15 @@ export function createAlbum(canvas,reduced) {
         ' · '+canvas.width+'×'+canvas.height+' · textures '+info.memory.textures+
         ' · meshes '+info.memory.geometries+' · programs '+info.programs.length+
         ' · '+source+' '+version+' ('+cost+' ms) · max '+Math.round(maxGap)+' ms'+
+        ' · switch '+recent.join('/')+' · hinge '+flipCost+' ms · ready '+
+        [...staged.values()].filter(job=>job.view).length+'/'+limit+
         (active?.activeCutout?' · '+active.activeCutout:'');
     }
     // A single slow flip or resize should never lower image quality. React
     // only to sustained pressure, and never reallocate during a transition.
     slow=median>21 && !transit ? slow+1 : 0;
     stable=median<17.7 && p95<20 && !transit ? stable+1 : 0;
-    if((slow>=2 || stable>=5) && !reduced.matches) {
+    if((slow>=2 || stable>=5) && !reduced.matches && !active?.isTurning?.() && time>=interactionUntil) {
       if(studio.tune(slow ? .83 : 1.12)) needsSize=true;
       slow=stable=0;
     }
@@ -141,12 +173,15 @@ export function createAlbum(canvas,reduced) {
     raf=0;
     if(disposed || document.hidden || paused&&!pending) return;
     if(needsSize) {
+      snapshot=null;
       active?.resize();needsSize=false;
       layoutTime=time+180;
     }
     // Reuse the ordinary outgoing frame. Capturing and drawing the new
     // volume on separate repaints avoids two lit scenes on the same frame.
-    const capturing=pending && active && !reduced.matches && pending.dir && !pending.captured;
+    const reuse=pending && snapshot && snapshot.view===active && snapshot.dir===pending.dir &&
+      time-snapshot.time<105 && !reduced.matches;
+    const capturing=pending && active && !reduced.matches && pending.dir && !pending.captured && !reuse;
     if(pending && !capturing) {
       const next=pending; pending=null;
       const old=active;
@@ -154,16 +189,22 @@ export function createAlbum(canvas,reduced) {
       lead=drift=0;
       active=next.view;
       active.activate(next.readOpen());
-      start=next.captured || time;
+      snapshot=null;
+      start=reuse ? time-Math.min(24,Math.max(8,time-last)) : next.captured || time;
+      if(old) interactionUntil=Math.max(interactionUntil,performance.now()+85);
       render(time);
       version++;
       cost=Math.round(performance.now()-next.timestamp);
+      if(measure && old) {
+        recent.push(cost);
+        if(recent.length>6)recent.shift();
+      }
       source=next.source;
       const oldId=owners.get(old)?.id;
       if(oldId && wanted.includes(oldId) && !staged.has(oldId) && staged.size<limit) {
         // A reversal should cost one activation, not a second scene build.
         staged.set(oldId,{view:old,promise:Promise.resolve(old)});
-      } else retire(old);
+      } else recycle(old);
       next.resolve(active);
       if (cold) {
         layoutTime=time+48;
@@ -174,6 +215,10 @@ export function createAlbum(canvas,reduced) {
       if(capturing) {
         turns.capture(pending.dir);
         pending.captured=time;
+      } else if(pressed && !reduced.matches) {
+        turns.capture(pressed);
+        snapshot={view:active,dir:pressed,time};
+        pressed=0;
       } else if(layoutTime && time>=layoutTime && !reduced.matches && !active.isTurning?.()) {
         turns.prepare();
         layoutTime=0;
@@ -184,27 +229,40 @@ export function createAlbum(canvas,reduced) {
     if(active) wake();
   }
   function render(time) {
-    const t=reduced.matches?1:Math.max(0,Math.min(1,(time-start)/520));
+    const t=reduced.matches?1:Math.max(0,Math.min(1,(time-start)/440));
     const u=1-t;
     const slip=t===1 ? 0 : (compact.matches?.76:.94)*u*u*(.68+.32*u);
     const dt=last ? Math.max(0,Math.min(50,time-last)) : 0;
     drift=reduced.matches ? 0 : drift+(lead-drift)*(1-Math.exp(-dt*.013));
     active.frame(time,dir*slip+drift);
+    if(flipAt) {flipCost=Math.round(performance.now()-flipAt);flipAt=0;}
     if(dir && t<.74) turns.draw(t/.74);
   }
   function cancel() {
-    lead=0;
+    pressed=lead=0;
     request++;
     if(requested) {discard(requested);requested=null;}
     if (pending) {
-      retire(pending.view);pending.resolve(null);pending=null;
+      recycle(pending.view);pending.resolve(null);pending=null;
     }
   }
   return {
     cancel,keep,prime,
-    interact() {interactionUntil=performance.now()+390;},
+    press(direction) {
+      if(!active||paused||reduced.matches)return;
+      interactionUntil=performance.now()+85;
+      pressed=direction;
+      lead=-direction*.075;
+    },
+    releasePress(){pressed=lead=0;},
+    interact(flip=true) {
+      snapshot=null;
+      if(measure && flip)flipAt=performance.now();
+      interactionUntil=performance.now()+390;
+    },
     anticipate(direction) {lead=-direction*.16;},
-    ready(id) {return !!staged.get(id)?.view;},
+    ready(id) {return !!staged.get(id)?.view || owners.get(spare)?.id===id;},
+    art(id) {return owners.get(staged.get(id)?.view);},
     pause(state) {paused=state;resetMeter();if(!paused)wake();},
     async present(assets,direction,timestamp,readOpen=()=>false) {
       if(disposed) return null;
@@ -233,6 +291,8 @@ export function createAlbum(canvas,reduced) {
       disposed=true;
       cancel();
       keep([]);
+      snapshot=null;
+      flush();
       cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('resize',resize);
