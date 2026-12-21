@@ -1,5 +1,5 @@
 // All coordinates are relative to the swans' shared centre, in the SVG's units.
-const {sin,cos,exp,min,max,PI}=Math,TAU=PI*2;
+const {sin,cos,exp,min,max,PI,atan2,hypot}=Math,TAU=PI*2;
 const sat=x=>min(1,max(0,x));
 const smooth=v=>{const x=sat(v);return x*x*(3-2*x);};
 const bell=(x,m,d)=>exp(-(((x-m)/d)**2));
@@ -22,13 +22,12 @@ function pearl(){
   c.fillRect(0,0,144,144);
   return el;
 }
-// Reuse a single feathered shaft. Varying its height along the wake gives
-// the aurora a translucent curtain without a full-screen blur.
+// Warm wedding-silk shimmer curtain instead of cold cyan/violet bands.
 function shaft(){
   const el=tile(48,192),c=inkContext(el);
   c.fillStyle=gradient(c.createLinearGradient(0,0,0,192),
-    [0,'#df99d900'],[.29,'#d7a6ec42'],[.6,'#9fc7f3a3'],[.77,'#8ee8d4db'],
-    [.88,'#fff6bf'],[.94,'#ffbf96bb'],[1,'#f6808e00']);
+    [0,'#f29b9100'],[.28,'#ee8b8045'],[.58,'#f6bc88a8'],[.76,'#ffe39fdb'],
+    [.88,'#fff9d6'],[.94,'#f5a48cbb'],[1,'#e26b6400']);
   c.fillRect(0,0,48,192);
   c.globalCompositeOperation='destination-in';
   c.fillStyle=gradient(c.createLinearGradient(0,0,48,0),
@@ -38,8 +37,8 @@ function shaft(){
 }
 function petals(){
   const t=tile(96*4,96),c=inkContext(t);
-  const colors=[['#fff2e5','#f9ab97','#c15351'],['#ffdbc9','#e17875','#a92c48'],
-    ['#fff9df','#ffcb9c','#d58b47'],['#ffe8cf','#f28878','#cb3a48']];
+  const colors=[['#fff5ea','#f8bdb0','#d57472'],['#ffe4d6','#eb9894','#c55a6e'],
+    ['#fffbe6','#ffd8ae','#df9e5c'],['#ffefe0','#f6a698','#d9646d']];
   for(const [i,[a,b,d]] of colors.entries()){
     c.save();c.translate(i*96+48,48);
     c.beginPath();c.moveTo(-41,18);
@@ -88,7 +87,6 @@ function silk(c){
   for(let i=28;i>0;i--){
     c.lineWidth=i*3.3;c.globalAlpha=.0012+.024*exp(-i*.125);c.stroke();
   }
-  // Whisper-soft watercolor silk wisps instead of heavy neon bands.
   for(let i=0;i<10;i++){
     const s=sin(i*21.7),u=cos(i*4.63);
     c.globalAlpha=.028+.036*(.5+s*.5);
@@ -118,7 +116,6 @@ function horizon(c,width,origin,height,unit,random){
   c.fillRect(-x,0,width,310);
   for(const side of [-1,1]){
     c.save();c.scale(side,1);
-    // Faint gold slopes disappear into the mist before reaching the swans.
     for(let k=0;k<3;k++){
       const level=35+k*20;
       c.beginPath();c.moveTo(x+10,level-98+side*20);
@@ -154,16 +151,23 @@ export function makeLagoon(c){
   let seed=867311;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   const light=pearl(),sheet=petals(),rayTile=shaft();
-  let pigment,plane,world,oldT=0,tracks=[];
+  let pigment,plane,world,oldT=0,tracks=[],ripples=[];
   const bits=Array.from({length:194},(_,i)=>{
     const side=i%2?1:-1,p=random(),[x,y]=contour(p,side);
     const a=TAU*random();
     return {x,y,p,a,depth:random(),v:random(),drift:random(),phase:random(),r:random(),color:i%4,
       far:cos(a),up:sin(a)};
   });
+  // Five gentle floating lotus water-lamps scattered outside the central text lane.
+  const lamps=[
+    {ux:-.36,y:146,birth:.42,scale:.88,phase:.4},
+    {ux:.34,y:168,birth:.78,scale:.95,phase:1.7},
+    {ux:-.22,y:212,birth:1.18,scale:1.05,phase:2.9},
+    {ux:.24,y:226,birth:1.56,scale:1.0,phase:4.1},
+    {ux:-.42,y:238,birth:1.92,scale:.84,phase:5.3}
+  ];
   function resize(next){
     const {width,height,origin,unit}=world=next;
-    // Only the glow and gilded thread need a high resolution cached surface.
     const resolution=min(2.35,max(.8,unit));
     if(!pigment||Math.abs(pigment.width-resolution*1040)>40){
       pigment=tile(1040*resolution,808*resolution);
@@ -176,6 +180,11 @@ export function makeLagoon(c){
     plane=tile(width*d,height*d);
     horizon(inkContext(plane),width,origin,height,d,random);
     tracks.length=0;
+    ripples.length=0;
+  }
+  function ripple(x,y,t){
+    ripples.push({x,y,start:t});
+    if(ripples.length>12)ripples.shift();
   }
   function sun(x,y,r,a){
     if(a<.005)return;
@@ -205,23 +214,67 @@ export function makeLagoon(c){
     c.globalAlpha=sat(a);c.strokeStyle=col;c.lineWidth=line;
     c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.stroke();
   }
-  // Five translucent ribbons, anchored under the trailing edge of each wing.
-  const hues=['#bc85da','#6ba8ee','#56ccb7','#ffbf60','#ee7d91'];
+
+  // Delicate floating watercolor water-lily lantern ("步步生莲 · 浮水荷花灯").
+  function lotusLamp(x,y,size,glow,alpha){
+    if(alpha<.015||size<=0)return;
+    ellipse(x,y+size*.20,size*1.85,size*.44,alpha*.42,'#d49b4e',1.15);
+    ellipse(x,y+size*.20,size*1.25,size*.28,alpha*.55,'#fff9e4',1.25);
+    sun(x,y-size*.05,size*2.5,alpha*.42*glow);
+    // Thin celadon-sage lotus pad floating on water
+    c.save();c.translate(x,y+size*.15);
+    c.globalAlpha=sat(alpha*.46);
+    c.fillStyle='#bdd1b6';
+    c.beginPath();c.ellipse(0,0,size*1.28,size*.28,0,.15,TAU-.15);c.lineTo(0,0);c.closePath();c.fill();
+    c.restore();
+
+    c.save();c.translate(x,y);
+    // Back & front blooming water-lily petals
+    for(const [ang,spread,hScale,op] of [
+      [-1.08,.34,.72,.68],[1.08,.34,.72,.68],
+      [-.62,.38,.86,.80],[.62,.38,.86,.80],
+      [-.24,.40,.96,.90],[.24,.40,.96,.90],
+      [0,.42,1.02,.96]
+    ]){
+      const pw=size*spread,ph=size*hScale;
+      c.save();
+      c.rotate(ang*.72);
+      c.globalAlpha=sat(alpha*op);
+      c.beginPath();
+      c.moveTo(0,size*.14);
+      c.bezierCurveTo(-pw,-ph*.18,-pw*.74,-ph*.80,0,-ph);
+      c.bezierCurveTo(pw*.74,-ph*.80,pw,-ph*.18,0,size*.14);
+      c.closePath();
+      c.fillStyle=gradient(c.createLinearGradient(0,-ph,0,size*.14),
+        [0,'#fffaf0'],[.38,'#fbc2b8'],[1,'#d85856']);
+      c.fill();
+      c.strokeStyle='#ecc07ba8';c.lineWidth=.75;c.stroke();
+      c.restore();
+    }
+    // Warm candle-gold stamen heart
+    c.globalAlpha=sat(alpha*.96);
+    c.fillStyle='#fff6c4';
+    c.beginPath();c.ellipse(0,-size*.10,size*.26*glow,size*.18*glow,0,0,TAU);c.fill();
+    c.restore();
+  }
+
+  // Five warm imperial wedding-silk ribbons anchored under each swan's wake.
+  const hues=['#d84c45','#eb8173','#f2b168','#ffe196','#ee958e'];
   function aurora(t,positions,alpha){
-    if(t<=0||t>3.87||alpha<=0)return;
+    if(t<=0||t>3.05||alpha<=0)return;
     for(const {x,y,side} of positions){
-      const age=t-(side<0?.115:0);
-      const clear=smooth((age-2.04)/1.64);
-      const fade=smooth(age/.52)*(1-clear)*alpha;
+      const age=t-(side<0?.15:0);
+      if(age<=0)continue;
+      const clear=smooth((age-1.56)/1.22);
+      const fade=smooth(age/.46)*(1-clear)*alpha;
       const edgeX=world.width/2+side*x-139-clear*108;
       if(fade<.003||edgeX<0)continue;
-      const phase=age*3.08+side*.78;
+      const phase=age*3.15+side*.78;
       const length=min(958,max(356,edgeX*1.13));
       const rise=-114+side*38+sin(phase)*21-54*clear;
       const wave=46*cos(phase*.67)+side*32;
       c.save();
       c.translate(x-side*(139+clear*108),y+73-35*clear);c.scale(-side,1);
-      // Keep each shaft attached to the curved centre of the moving silk.
       const limit=min(edgeX+36,length);
       c.save();c.transform(1,0,-.14,1,0,0);
       for(let i=1;i<120;i++){
@@ -231,7 +284,7 @@ export function makeLagoon(c){
         const yy=near?cubic(0,7,rise+19,rise*.62,u):cubic(rise*.62,rise*.2,wave-48,wave-110,u);
         const crest=.5+.5*sin(xx*.031-phase*.82+sin(xx*.016+phase));
         const height=62+88*crest+48*bits[i].depth;
-        c.globalAlpha=fade*smooth(xx/108)*smooth((length-xx)/(length*.44))*(.17+.16*bits[i].r);
+        c.globalAlpha=fade*smooth(xx/108)*smooth((length-xx)/(length*.44))*(.16+.15*bits[i].r);
         const w=14+bits[i].v*17;
         c.drawImage(rayTile,xx+.14*yy-w/2,yy-height*.83,w,height);
       }
@@ -245,13 +298,13 @@ export function makeLagoon(c){
         c.bezierCurveTo(78,7+a,121,b+19,222,b*.62);
         c.bezierCurveTo(328,b*.2,length*.75,d-48,length+70,d-110);
         c.strokeStyle=band;
-        for(const [size,power] of [[59,.065],[32,.109],[13,.16],[3,.21]]){
+        for(const [size,power] of [[54,.058],[28,.098],[12,.15],[2.8,.22]]){
           c.lineWidth=size;c.globalAlpha=power*fade;c.stroke();
         }
         c.beginPath();c.moveTo(5,0);
         c.bezierCurveTo(78,10+a,121,b+12,222,b*.62-4);
         c.bezierCurveTo(328,b*.2,length*.75,d-54,length+70,d-110);
-        c.lineWidth=1.6;c.strokeStyle=j%2?'#fffde5':band;c.globalAlpha=.78*fade;c.stroke();
+        c.lineWidth=1.5;c.strokeStyle=j%2?'#fffbe4':band;c.globalAlpha=.76*fade;c.stroke();
       }
       for(let i=0;i<39;i++){
         const p=bits[i+(side>0?35:82)],u=(p.phase+age*.21)%1;
@@ -268,11 +321,218 @@ export function makeLagoon(c){
       c.restore();
     }
   }
+
+  // Dancing Cinnabar Red Wedding Ribbon ("千里姻缘一线牵 · 同心盘长结"):
+  // Unbroken silk ribbon streaming directly from each swan's breast/neck into a
+  // central four-loop Chinese auspicious love knot, then settling at the heart's tip.
+  function chineseKnot(x,y,scale,spin,alpha){
+    if(alpha<.01)return;
+    c.save();c.translate(x,y);c.rotate(spin);c.scale(scale,scale);
+    sun(0,0,46,alpha*.38);
+    for(const [w,col,op] of [[6.2,'#ef7668',.20],[2.2,'#c4332b',.88],[.95,'#fff0b8',.90]]){
+      c.lineWidth=w;c.strokeStyle=col;c.globalAlpha=sat(alpha*op);
+      // Central diamond lattice + four auspicious ruyi clover loops
+      c.beginPath();
+      c.moveTo(0,-11);c.lineTo(11,0);c.lineTo(0,11);c.lineTo(-11,0);c.closePath();
+      c.stroke();
+      for(let m=0;m<4;m++){
+        c.save();c.rotate(m*PI*.5);
+        c.beginPath();
+        c.moveTo(-6,-5);
+        c.bezierCurveTo(-15,-22,15,-22,6,-5);
+        c.stroke();
+        c.restore();
+      }
+      // Two delicate silk tassel tails
+      for(const s of [-1,1]){
+        c.beginPath();
+        c.moveTo(s*3,10);
+        c.quadraticCurveTo(s*9,22,s*13,31);
+        c.stroke();
+      }
+    }
+    star(0,0,5.2,alpha*.92);
+    c.restore();
+  }
+
+  function redThread(t,fly,positions,alpha){
+    if(alpha<=0||t<.14)return;
+    const ribbonFade=smooth((t-.14)/.34)*(1-smooth((t-2.12)/.46))*alpha;
+    if(ribbonFade>.008 && positions?.length===2){
+      const reach=smooth((t-.16)/1.08);
+      const meetY=-52+8*sin(t*2.8);
+      c.save();c.lineCap='round';c.lineJoin='round';
+      for(const pos of positions){
+        // Anchor directly near each swan's forward chest/neck curve so the silk visibly connects them!
+        const sx=pos.x+pos.side*18,sy=pos.y-46;
+        const tx=sx*(1-reach),ty=sy*(1-reach)+meetY*reach;
+        const steps=28;
+        for(const [width,col,op,goldShift] of [
+          [6.8,'#eb665b',.17,0],
+          [2.2,'#c8362d',.82,0],
+          [.95,'#ffe8a4',.84,1]
+        ]){
+          c.beginPath();
+          for(let k=0;k<=steps;k++){
+            const u=k/steps;
+            const env=sin(u*PI);
+            const wave=sin(u*6.8-t*6.4+pos.side*.8)*(16-6*reach)*env
+              +cos(u*3.7-t*4.0)*(8-3*reach)*env
+              +(goldShift?3.4*sin(u*10-t*7.2)*env:0);
+            const px=sx+(tx-sx)*u;
+            const py=sy+(ty-sy)*u-18*env+wave;
+            if(k===0)c.moveTo(px,py);else c.lineTo(px,py);
+          }
+          c.lineWidth=width;c.strokeStyle=col;c.globalAlpha=sat(ribbonFade*op);c.stroke();
+        }
+        if(reach<.95){
+          star(tx,ty,4.4+1.6*sin(t*8+pos.side),ribbonFade*.88);
+        }
+      }
+      // Woven Chinese auspicious Pan-Chang Love Knot ("同心如意结") uniting the two silk threads!
+      const knotA=smooth((t-1.14)/.34)*(1-smooth((t-2.08)/.44))*alpha;
+      if(knotA>.01){
+        const grow=.82+.32*smooth((t-1.14)/.85);
+        chineseKnot(0,meetY,grow,.08*sin(t*3.2),knotA);
+      }
+      c.restore();
+    }
+
+    // Dainty resting cinnabar-and-gold Chinese love-knot pendant at the heart's lower tip once formed.
+    const bowA=smooth((t-2.46)/.44)*(fly>=0?1-smooth(fly/.42):1)*alpha;
+    if(bowA>.01){
+      chineseKnot(0,316*world.stretch+18,.82,sin(t*2.1)*.04,bowA*.88);
+    }
+  }
+
+  // Hand-painted gongbi auspicious spring swallows ("双喜春燕 · 衔花引路"):
+  // Keep horizontal orientation upright with natural ±24° pitch banking and crisp crescent wings + scissor tail.
+  function paintSwallow(x,y,vx,vy,flap,scale,carryPetal,alpha){
+    if(alpha<.015)return;
+    const dir=vx>=0?1:-1;
+    const pitch=max(-.42,min(.42,atan2(vy,Math.abs(vx)+60)));
+    c.save();
+    c.translate(x,y);
+    c.scale(dir*scale,scale);
+    c.rotate(pitch);
+    sun(0,0,32,alpha*.26);
+
+    // Far crescent sickle wing
+    const farY=-18-13*flap;
+    c.globalAlpha=sat(alpha*.72);
+    c.fillStyle=gradient(c.createLinearGradient(5,-2,-20,farY),[0,'#f9e1d4'],[.52,'#d96a5d'],[1,'#962f26']);
+    c.beginPath();
+    c.moveTo(7,-2);
+    c.bezierCurveTo(2,farY*.55,-10,farY,-26,farY*.92);
+    c.quadraticCurveTo(-14,farY*.36,-5,1);
+    c.closePath();c.fill();
+
+    // Long slender scissor swallowtail ("燕尾双剪") & sleek body
+    c.globalAlpha=sat(alpha*.94);
+    c.fillStyle=gradient(c.createLinearGradient(18,-2,-34,4),[0,'#ad372c'],[.48,'#de7364'],[1,'#862820']);
+    c.beginPath();
+    c.moveTo(15,-2.5);
+    c.quadraticCurveTo(6,-6.5,-9,-2.5);
+    c.lineTo(-36,-10.5);
+    c.quadraticCurveTo(-24,-2,-18,-.4);
+    c.lineTo(-38,8.5);
+    c.quadraticCurveTo(-18,4.2,-5,3.8);
+    c.quadraticCurveTo(7,5.5,15,-2.5);
+    c.closePath();c.fill();
+    c.strokeStyle='#ffe7a8b5';c.lineWidth=.72;c.stroke();
+
+    // Distinct round swallow head, warm cream cheek/throat & tiny bright eye
+    c.fillStyle='#a8352a';
+    c.beginPath();c.arc(14,-2.2,4.6,0,TAU);c.fill();
+    c.fillStyle='#fff6e6';
+    c.beginPath();c.ellipse(10,1.4,6.8,2.5,-.16,0,TAU);c.fill();
+    c.fillStyle='#fffdf2';
+    c.beginPath();c.arc(15.3,-3.0,.95,0,TAU);c.fill();
+
+    // Near crescent sickle wing
+    const nearY=16+15*flap;
+    c.fillStyle=gradient(c.createLinearGradient(6,1,-18,nearY),[0,'#fff4e4'],[.48,'#e57a6b'],[1,'#a33329']);
+    c.beginPath();
+    c.moveTo(8,1);
+    c.bezierCurveTo(2,nearY*.55,-10,nearY,-27,nearY*.92);
+    c.quadraticCurveTo(-14,nearY*.32,-5,2.2);
+    c.closePath();c.fill();
+    c.strokeStyle='#ffdca0cc';c.lineWidth=.78;c.stroke();
+
+    // Gilded bill & carried peach-blossom petal
+    c.fillStyle='#e2a24c';
+    c.beginPath();c.moveTo(18,-3.2);c.lineTo(23.5,-1.8);c.lineTo(18,-.6);c.closePath();c.fill();
+    if(carryPetal){
+      petal(bits[2],24.5,1.8,13,.55,.82,alpha*.94);
+    }
+    c.restore();
+  }
+
+  function swallows(t,fly,alpha){
+    if(alpha<=0||t<.15)return;
+    const wBound=min(410,world.width*.37);
+    function posAt(idx,timeVal,flyVal){
+      const side=idx===0?1:-1;
+      const start=idx===0?.16:.34;
+      const age=max(0,timeVal-start);
+      const roam=smooth((timeVal-2.42)/.68);
+      const p=sat(age/2.18);
+      const easeP=1-(1-p)**2.3;
+      const entryX=-side*(wBound+150)*(1-easeP);
+      const arcX=side*wBound*(.82*easeP)+side*46*sin(age*2.4+idx*1.3)*(1-roam);
+      // Wide horizontal gliding arcs in the upper sky corners once settled
+      const orbitX=side*(wBound*.80)+42*sin(timeVal*.95+idx*2.4);
+      let x=(entryX+arcX)*(1-roam)+orbitX*roam;
+
+      const diveY=-232+104*bell(age,.58,.34)-42*bell(age,1.08,.30)+18*sin(age*3.0+idx);
+      const orbitY=-236+11*cos(timeVal*1.35+idx*1.9);
+      let y=diveY*(1-roam)+orbitY*roam;
+
+      if(flyVal>=0){
+        const lift=smooth(flyVal/.92);
+        x+=side*lift*250;
+        y-=lift*210;
+      }
+      return [x,y,age];
+    }
+
+    for(const idx of [0,1]){
+      const start=idx===0?.16:.34;
+      if(t<start)continue;
+      const [x,y,age]=posAt(idx,t,fly);
+      const [x2,y2]=posAt(idx,t+.04,fly>=0?fly+.04:fly);
+      const vx=(x2-x)/.04,vy=(y2-y)/.04;
+
+      const burst=.34+.66*(.5+.5*sin(age*3.8+idx*1.7));
+      const flap=sin(age*18+idx*2.1)*burst;
+      const birdAlpha=alpha*smooth(age/.25)*(fly>=0?1-smooth((fly-.15)/.75):1);
+      paintSwallow(x,y,vx,vy,flap,.92+.06*idx,t<1.22,birdAlpha);
+
+      const speed=max(1,hypot(vx,vy));
+      const ux=vx/speed,uy=vy/speed;
+      for(let k=1;k<=4;k++){
+        if(age<k*.08)continue;
+        const tx=x-ux*k*20,ty=y-uy*k*20+k*k*1.3;
+        if(k%2===0) star(tx,ty,2.4+(4-k)*.7,birdAlpha*(.55-k*.1));
+        else petal(bits[(idx*7+k)%4],tx,ty,8.5+k*1.5,t*2+k,.55,birdAlpha*(.48-k*.08));
+      }
+    }
+    // Mid-air crossover petal shower when the two swallows greet overhead (~1.18s)!
+    const crossAge=t-1.14;
+    if(crossAge>0&&crossAge<1.35){
+      const ca=alpha*sat(crossAge*7)*(1-smooth((crossAge-.32)/1.03));
+      for(let i=0;i<8;i++){
+        const p=bits[20+i];
+        const px=(p.r-.5)*150+sin(crossAge*3+p.a)*22;
+        const py=-195+crossAge*92+p.v*34;
+        petal(p,px,py,11+p.depth*9,p.a+crossAge*4,.35+.65*absCos(crossAge*3+p.a),ca*.78);
+      }
+    }
+  }
+
   function flourish(t,alpha){
-    const phase=t-3.24;
-    if(phase<0||phase>2.24||alpha<=0)return;
-    // A small heart lights up between the necks, followed by a shower
-    // of leaf where the two highlights meet at the heart's tip.
+    const phase=t-2.38;
+    if(phase<0||phase>2.05||alpha<=0)return;
     if(phase<1.14){
       const k=smooth(phase/.58),a=alpha*sat(phase*5)*(1-smooth((phase-.58)/.56));
       c.save();c.translate(0,-54+k*37);c.scale(.04+.142*k,.04+.138*k);
@@ -282,7 +542,7 @@ export function makeLagoon(c){
       }
       c.restore();
     }
-    const age=phase-1.225;
+    const age=phase-1.15;
     if(age<=0)return;
     const bottom=316*world.stretch,k=1-exp(-3.7*age);
     const a=alpha*sat(age*15)*(1-smooth(age));
@@ -296,8 +556,8 @@ export function makeLagoon(c){
   }
   function wake(t,positions,alpha){
     const {width}=world;
-    if(t<2.8&&t-oldT>.138) {
-      for(const {x,y,side} of positions)tracks.push({x:x-side*248,y:y+98,start:t});
+    if(t<2.12&&t-oldT>.115) {
+      for(const {x,y,side} of positions)tracks.push({x:x-side*235,y:y+98,start:t});
       oldT=t;
     }
     if(tracks.length) {
@@ -330,11 +590,38 @@ export function makeLagoon(c){
       c.fillRect(x,y,10+51*f*p.depth,1.85);
       if(i%4===2)star(x,y,4+6*p.v,f*alpha*.92);
     }
+    // Ambient floating watercolor lotus water-lamps drifting gently on the ripples.
+    const spanX=min(460,width*.44);
+    for(const l of lamps){
+      if(t<l.birth*.85)continue;
+      const age=t-l.birth*.85;
+      const fade=smooth(age/.65)*alpha;
+      const lx=l.ux*2*spanX+sin(t*.75+l.phase)*14;
+      const ly=l.y+cos(t*1.1+l.phase)*3.5;
+      const glow=.88+.12*sin(t*3.2+l.phase);
+      lotusLamp(lx,ly,23*l.scale*(.65+.35*smooth(age/.5)),glow,fade*.86);
+    }
+    // Interactive tap-to-bloom floating blossom + golden concentric water ripples!
+    if(ripples.length){
+      ripples=ripples.filter(r=>t-r.start<1.45);
+      for(const r of ripples){
+        const q=sat((t-r.start)/1.45);
+        const f=alpha*(1-q)**1.5*sat(q*14);
+        const rx=14+q*154,ry=6+q*52;
+        ellipse(r.x,r.y,rx,ry,.58*f,'#cf984e',1.35);
+        ellipse(r.x,r.y,rx*.68,ry*.68,.86*f,'#fff9e4',1.85);
+        lotusLamp(r.x,r.y-q*10,25*(.55+.45*smooth(q*4)),1.08,f*.96);
+        for(let j=0;j<3;j++){
+          const a=r.start*7+j*2.094;
+          star(r.x+cos(a)*rx*.55,r.y+sin(a)*ry*.55-q*14,3.6+j*1.2,f*.85);
+        }
+      }
+    }
   }
   function beam(t,alpha){
-    const sweep=((t-3.3)%3.65)/1.72;
-    const forming=t<5.13;
-    const pos=forming?(t-3.3)/1.21:sweep;
+    const sweep=((t-2.42)%3.55)/1.65;
+    const forming=t<3.88;
+    const pos=forming?(t-2.42)/.94:sweep;
     if(pos>1.16)return;
     for(const side of [-1,1]){
       const lead=pos*(forming||side===1?1:1.09);
@@ -368,9 +655,9 @@ export function makeLagoon(c){
     }
   }
   function halo(t,fly,pointer,alpha){
-    if(t<3.3||alpha<=0)return;
-    const birth=sat((t-3.3)/1.18),k=1-(1-birth)**3;
-    const phase=(t-3.3)%2.05;
+    if(t<2.42||alpha<=0)return;
+    const birth=sat((t-2.42)/.90),k=1-(1-birth)**3;
+    const phase=(t-2.42)%2.05;
     const pulse=bell(phase,.27,.125)+.57*bell(phase,.58,.16);
     const morph=fly>=0?smooth((fly-.14)/.52):0;
     const press=fly>=0?(1-.055*bell(fly,.086,.064)+.065*bell(fly,.22,.092))*(1-.26*morph):1;
@@ -382,7 +669,6 @@ export function makeLagoon(c){
     c.globalAlpha=a*(.89+.085*pulse+.025*pointer.a);
     c.drawImage(pigment,-520,-404,1040,808);
     beam(t,a);
-    // Loose flakes of leaf, suspended on either side of the painted edge.
     for(let i=0;i<165;i++){
       const p=bits[i],size=1+p.r**2*5;
       const spread=18+117*p.depth**2;
@@ -418,46 +704,50 @@ export function makeLagoon(c){
     if(pointer.a>.01)sun(pointer.x,pointer.y,116,pointer.a*.38*alpha);
   }
   function meeting(t,fly,alpha){
-    const age=t-3.28;
+    const age=t-2.40;
     if(age>=0){
-      if(age<1){
-        ellipse(0,-62,6+age*155,6+age*155,.93*(1-age)*alpha,'#f6c16b',2.3);
-        ellipse(0,-62,4+age*134,4+age*134,.92*(1-age)*alpha,'#fff8e1',3.4);
-        sun(0,-62,135,alpha*bell(age,.17,.27));star(0,-62,36,alpha*bell(age,.12,.23));
+      if(age<.95){
+        const k=age/.95;
+        ellipse(0,-62,4+k*98,4+k*98,.58*(1-k)*alpha,'#e9b86c',1.15);
+        ellipse(0,-62,3+k*82,3+k*82,.64*(1-k)*alpha,'#fff9e6',1.55);
+        sun(0,-62,62,alpha*bell(k,.16,.26)*.72);star(0,-62,17,alpha*bell(k,.12,.22)*.86);
       }
-      const glow=.68+.25*cos(t*3);
-      for(let j=0;j<2;j++){
-        const q=(age*.4+j*.5)%1;
-        ellipse(0,-16,6+q*59,6+q*59,sin(q*PI)*alpha*.7,'#d5943b',1.5);
-      }
-      sun(0,-16,58,glow*alpha);
-      star(0,-16,12+glow*6,alpha);
+      // Whisper-delicate breathing starlight preserving the clean negative-space swan heart.
+      const glow=.64+.28*cos(t*2.8);
+      const q=(age*.34)%1;
+      ellipse(0,-18,6+q*34,6+q*34,sin(q*PI)*alpha*.28,'#d59a47',.85);
+      sun(0,-18,22,glow*.40*alpha);
+      star(0,-18,5+glow*2.4,.76*alpha);
     }
     if(fly>=0){
       const b=bell(fly,.21,.132);
-      sun(0,-16,59+318*b,b);star(0,-16,72*b,b);
-      for(let i=0;i<24&&fly<.23;i++){
-        const p=bits[i],r=(.23-fly)*800;
-        star(p.far*r,p.up*r-16,3+6*p.r,1);
+      sun(0,-16,38+190*b,b*.70);star(0,-16,44*b,b*.82);
+      for(let i=0;i<20&&fly<.23;i++){
+        const p=bits[i],r=(.23-fly)*720;
+        star(p.far*r,p.up*r-16,2.8+5*p.r,.88);
       }
     }
   }
   function scatter(fly){
     if(fly<.16)return;
-    const {width,height,origin,stretch}=world;
+    const {width,height,stretch}=world;
+    const clearX=width*.28,clearY=height*.28;
     for(let i=0;i<bits.length;i++){
       const p=bits[i],age=fly-.16-p.v*.146;
       if(age<=0)continue;
-      const f=1-exp(-2.67*age),r=.34+p.depth*.65;
-      const sx=p.x*(i%3?.96:.19),sy=p.y*(i%3?.96:.19)*stretch;
-      const theta=Math.atan2(sy,sx)+(p.drift-.5)*1.37;
-      const x=sx+f*cos(theta)*width*r*.71+sin(age*5+p.a)*f*72;
-      const y=sy+f*sin(theta)*height*r*.67-age*height*.23+age*age*height*.47;
-      const opacity=sat(age*12)*sat((1.55-fly)*2.5)*(.55+p.r*.45);
+      const f=1-exp(-2.85*age),r=.40+p.depth*.62;
+      const rim=.88+p.depth*.22;
+      const sx=p.x*rim,sy=p.y*rim*stretch;
+      const theta=atan2(sy,sx)+(p.drift-.5)*.56;
+      const x=sx+f*cos(theta)*width*r*.72+sin(age*4.6+p.a)*f*54;
+      const y=sy+f*sin(theta)*height*r*.66-age*height*.18+age*age*height*.36;
+      const distNorm=hypot(x/clearX,y/clearY);
+      const edgeClear=smooth((distNorm-.68)/.52);
+      const opacity=sat(age*12)*sat((1.55-fly)*2.5)*(.52+p.r*.42);
       if(i%3===0){
-        petal(p,x,y,28+p.depth**2*70,p.a+age*(p.drift-.5)*11,.25+.75*absCos(age*(p.r+4)+p.a),opacity);
-      }else if(i%3===1)star(x,y,4+9*p.r,opacity);
-      else {sun(x,y,14+26*p.r,opacity);c.globalAlpha=opacity;c.fillStyle='#ca913f';c.fillRect(x,y,3.3,5.5);}
+        petal(p,x,y,18+p.depth**2*44,p.a+age*(p.drift-.5)*9,.28+.72*absCos(age*(p.r+3.6)+p.a),opacity*.76*edgeClear);
+      }else if(i%3===1)star(x,y,3.5+7.5*p.r,opacity*(.45+.55*edgeClear));
+      else {sun(x,y,11+20*p.r,opacity*.72*edgeClear);c.globalAlpha=opacity*.82;c.fillStyle='#cf9948';c.fillRect(x,y,2.8,4.6);}
     }
   }
   function paint(t,fly,positions,pointer){
@@ -469,7 +759,9 @@ export function makeLagoon(c){
       c.globalAlpha=a;c.drawImage(plane,-width/2,-origin,width,height);
       aurora(t,positions,a);
       wake(t,positions,a);
+      redThread(t,fly,positions,a);
       halo(t,fly,pointer,a);
+      swallows(t,fly,a);
       flourish(t,a);
       drift(t,pointer,a);
     }
@@ -479,8 +771,8 @@ export function makeLagoon(c){
   function dispose(){
     for(const layer of [light,sheet,rayTile,pigment,plane])layer.width=layer.height=1;
     tracks.length=0;
+    ripples.length=0;
   }
-  function rewind(){oldT=0;tracks.length=0;}
-  return {resize,paint,dispose,rewind};
+  function rewind(){oldT=0;tracks.length=0;ripples.length=0;}
+  return {resize,paint,dispose,rewind,ripple};
 }
-

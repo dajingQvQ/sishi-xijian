@@ -4,7 +4,7 @@
  * gilded inside-page frames, interactive left-page diorama backdrop, and custom right-page letter slip.
  */
 
-import {border,path} from "./cuts.js?v=43";
+import {border,path} from "./cuts.js?v=49";
 const TEX_W = 940;
 const TEX_H = 1316;
 

@@ -22,15 +22,22 @@ const SEALS = [
   ['圆', '元宵 · 满城灯火'],
 ];
 
-export function createFinale(root, reduced, { onBack, onRestart, onSelect, sfx }) {
-  if (!root) return { open() {}, close() {}, isOpen: () => false, dispose() {} };
+export function createFinale(root, reduced, { onBack, onRestart, onSelect, sfx, ids }) {
+  if (!root) return { open() {}, close() {}, isOpen: () => false, setOpened() {}, dispose() {} };
+  const cardIds = ids?.length === SEALS.length
+    ? ids
+    : SEALS.map((_, i) => 'card-' + String(i + 1).padStart(2, '0'));
   const sky = document.createElement('canvas');
   sky.className = 'finale-sky';
   sky.setAttribute('aria-hidden', 'true');
   const ctx = sky.getContext?.('2d', { alpha: true });
   const sealsBox = root.querySelector('#finale-seals');
+  const progressEl = root.querySelector('#finale-progress');
+  const completeEl = root.querySelector('#finale-complete');
   const backBtn = root.querySelector('#finale-back');
   const restartBtn = root.querySelector('#finale-restart');
+  const sealButtons = [];
+  const openedSet = new Set();
 
   if (sealsBox && !sealsBox.children.length) {
     SEALS.forEach(([ch, title], idx) => {
@@ -38,15 +45,40 @@ export function createFinale(root, reduced, { onBack, onRestart, onSelect, sfx }
       btn.type = 'button';
       btn.className = 'seal-gem';
       btn.dataset.index = String(idx);
+      btn.dataset.card = cardIds[idx];
       btn.title = title;
       btn.setAttribute('aria-label', '前往 ' + title);
       btn.textContent = ch;
       btn.addEventListener('click', () => {
+        sfx?.playJade?.(idx, true);
         close();
         onSelect?.(idx);
       });
+      sealButtons.push(btn);
       sealsBox.append(btn);
     });
+  }
+
+  function setOpened(cards) {
+    openedSet.clear();
+    if (cards) {
+      for (const id of cards) if (cardIds.includes(id)) openedSet.add(id);
+    }
+    const count = openedSet.size;
+    const allDone = count >= SEALS.length;
+    sealButtons.forEach((btn, idx) => {
+      const lit = openedSet.has(cardIds[idx]);
+      btn.classList.toggle('opened', lit);
+      const [, title] = SEALS[idx];
+      btn.setAttribute('aria-label', (lit ? '已启封 · ' : '前往 ') + title);
+    });
+    root.classList.toggle('all-opened', allDone);
+    if (progressEl) {
+      progressEl.textContent = allDone
+        ? '拾肆时节 · 悉数启封'
+        : `已启封 ${count} / ${SEALS.length} 笺 · 轻触吉印可直达对应时节`;
+    }
+    if (completeEl) completeEl.hidden = !allDone;
   }
 
   let active = false, raf = 0, last = -1, elapsed = 0, width = 1, height = 1, dpr = 1;
@@ -104,7 +136,8 @@ export function createFinale(root, reduced, { onBack, onRestart, onSelect, sfx }
     ctx.restore();
   }
 
-  function drawLantern(item, t) {
+  function drawLantern(item, t, idx) {
+    const lit = openedSet.has(cardIds[idx]);
     const ClearZoneX = Math.abs(item.xBase - 0.5) < 0.24;
     const scale = (width < 640 ? 0.78 : 1.06) * item.depth * (ClearZoneX ? 0.84 : 1.08);
     const w = 44 * scale;
@@ -117,17 +150,18 @@ export function createFinale(root, reduced, { onBack, onRestart, onSelect, sfx }
     const alpha = edgeFade * centerDim * (0.58 + 0.38 * item.depth);
     if (alpha < 0.03) return;
 
-    const flicker = 0.88 + 0.12 * sin(t * 4.6 + item.phase * 1.7);
+    const flicker = (lit ? 0.94 : 0.86) + 0.12 * sin(t * 4.6 + item.phase * 1.7);
     const tilt = sin(t * 1.15 + item.phase + 0.5) * 0.075 + clamp(item.pushX * 0.0025 - 0.0001, -0.18, 0.18);
 
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(tilt);
 
-    // Outer warm candle aura
-    const aura = ctx.createRadialGradient(0, h * 0.08, 2, 0, h * 0.04, h * 1.35);
-    aura.addColorStop(0, `rgba(255, 232, 168, ${(0.42 * alpha * flicker).toFixed(3)})`);
-    aura.addColorStop(0.45, `rgba(246, 172, 108, ${(0.18 * alpha).toFixed(3)})`);
+    // Outer warm candle aura (extra luminous when its chapter has been unsealed)
+    const auraBoost = lit ? 1.24 : 0.92;
+    const aura = ctx.createRadialGradient(0, h * 0.08, 2, 0, h * 0.04, h * (lit ? 1.48 : 1.32));
+    aura.addColorStop(0, `rgba(255, 232, 168, ${min(0.62, 0.42 * alpha * flicker * auraBoost).toFixed(3)})`);
+    aura.addColorStop(0.45, `rgba(246, 172, 108, ${min(0.32, 0.18 * alpha * auraBoost).toFixed(3)})`);
     aura.addColorStop(1, 'rgba(246, 172, 108, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
@@ -228,7 +262,8 @@ export function createFinale(root, reduced, { onBack, onRestart, onSelect, sfx }
     }
 
     // Update & paint the 14 seasonal lanterns back-to-front
-    for (const item of lanterns) {
+    for (let idx = 0; idx < lanterns.length; idx++) {
+      const item = lanterns[idx];
       if (!still) {
         item.y -= item.speed * dt;
         if (item.y < -0.12) item.y = 1.12;
@@ -245,7 +280,7 @@ export function createFinale(root, reduced, { onBack, onRestart, onSelect, sfx }
         item.pushX *= exp(-dt * 2.2);
         item.pushY *= exp(-dt * 2.2);
       }
-      drawLantern(item, elapsed);
+      drawLantern(item, elapsed, idx);
     }
     ctx.globalAlpha = 1;
     if (!still && !document.hidden) raf = requestAnimationFrame(render);
@@ -321,6 +356,7 @@ export function createFinale(root, reduced, { onBack, onRestart, onSelect, sfx }
   return {
     open,
     close,
+    setOpened,
     isOpen: () => active,
     dispose() {
       close();

@@ -77,6 +77,7 @@ main {
   clip-path:polygon(50% 0,57% 39%,88% 50%,57% 59%,50% 100%,43% 59%,12% 50%,43% 39%);
 }
 header {
+  position:relative; z-index:4;
   display:grid; justify-items:center; align-content:center; gap:6px;
   min-height:clamp(84px,12.3vh,132px); padding:clamp(10px,1.7vh,21px) 0 0;
 }
@@ -128,6 +129,7 @@ h1 {
 [data-renderer=webgl] canvas { visibility:visible; }
 [data-renderer=webgl] .proof,[data-open=true] .proof { visibility:hidden; }
 footer {
+  position:relative; z-index:4;
   padding:0 18px clamp(16px,3.65vh,48px);
   display:flex; flex-direction:column; align-items:center;
   gap:clamp(6px,1.5vh,20px);
@@ -292,6 +294,14 @@ footer {
   background:linear-gradient(135deg,#fffdf8bf,#f8ebd9a8);
   box-shadow:inset 0 0 0 1px #c8985b4d;
 }
+#focus-page.hint-glow {
+  color:#8d2e24;
+  animation:focus-breath 1.4s ease-in-out 3;
+}
+@keyframes focus-breath {
+  0%,100% { box-shadow:inset 0 0 0 1px #c8985b66, 0 0 0 0 #d9a04e00; }
+  50% { box-shadow:inset 0 0 0 1.5px #d4943ee6, 0 0 0 5px #e8be7645, 0 4px 14px -2px #b9772838; }
+}
 #read {
   min-height:36px; gap:6px; padding-left:16px; color:#76472e; position:relative;
   font:550 15px/1 var(--serif); letter-spacing:.07em; white-space:nowrap;
@@ -407,6 +417,21 @@ noscript { position:absolute; z-index:10; bottom:15vh; left:0; right:0; text-ali
 .gilding .joy-knot {
   width:clamp(88px,min(30vw,16vh),162px);height:auto;left:50%;top:4px;transform:translate(-50%,-16%);
 }
+.splash-head {
+  position:absolute;z-index:3;left:50%;top:calc(var(--safe-top) + clamp(54px,9.2vmin,92px));
+  transform:translateX(-50%);pointer-events:none;white-space:nowrap;
+  display:flex;align-items:center;gap:10px;color:#8c5a3c;
+  font:500 clamp(11.5px,min(3.1vw,1.75vh),15px)/1.4 var(--serif);letter-spacing:.24em;text-indent:.24em;
+  opacity:.84;transition:opacity .42s ease,transform .42s var(--ease);
+  animation:reveal .85s .12s var(--ease) backwards;
+}
+.splash-head .splash-dot { color:#c48e48;font-style:normal;margin-inline:-.12em; }
+.splash-head::before,.splash-head::after {
+  content:"";width:clamp(16px,3.2vw,38px);height:1px;
+  background:linear-gradient(to right,transparent,#c895517a);
+}
+.splash-head::after { transform:scaleX(-1); }
+.splash.released .splash-head { opacity:0;transform:translate(-50%,-6px); }
 #heart-open {
   position:absolute;z-index:3;inset:0;width:100%;height:100%;padding-top:var(--heart-base);
   border-radius:0;display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(9px,1.85vmin,22px);
@@ -442,6 +467,8 @@ noscript { position:absolute; z-index:10; bottom:15vh; left:0; right:0; text-ali
 }
 .lake-control svg{width:16px;height:16px;stroke-width:1.85;}
 .lake-control:hover,.lake-control[aria-pressed="true"]{color:#a42b23;}
+#swan-skip { left:calc(var(--safe-left) + var(--corner)*.7); opacity:.72; }
+#swan-skip:hover { opacity:1; }
 #swan-replay{left:calc(var(--safe-left) + var(--corner)*.7);}
 #swan-sound{right:calc(var(--safe-right) + var(--corner)*.7);}
 .splash.released .lake-control{opacity:0;pointer-events:none;}
@@ -451,6 +478,7 @@ noscript { position:absolute; z-index:10; bottom:15vh; left:0; right:0; text-ali
 @media(max-height:480px){
   .greeting{font-size:clamp(18px,5.6vh,25px);}#heart-open{gap:3px;}.invite{font-size:12px;}
   .gilding .joy-knot{width:72px;}
+  .splash-head{top:calc(var(--safe-top) + 38px);font-size:11px;letter-spacing:.16em;}
 }
 main:not([data-ready]) .air * {animation-play-state:paused;}
 main[data-ready=true] header { animation:reveal .7s .04s var(--ease) backwards; }
@@ -566,55 +594,115 @@ main[data-ready=true] .space { animation:land .82s var(--ease) backwards; }
 }
 @media (scripting:none) { #splash { display:none; } }
 
-/* Two-sided paper wings, gold thread and a quiet ripple on open space. */
-.silk {left:-6%;width:112%;overflow:visible;transform-origin:50% 100%;animation:silk-drift 14s ease-in-out alternate infinite;}
-@keyframes silk-drift {from{transform:scaleY(.94) skewX(-2deg);}to{transform:scaleY(1.1) skewX(2deg);}}
-.filament {stroke:#d09340;stroke-width:1.8;stroke-linecap:round;stroke-dasharray:3 28 41 520;
-  animation:weave 14s linear infinite;opacity:.76;}
-.filament.fine {stroke-width:1.25;animation:weave 19s linear reverse infinite;stroke-dasharray:40 18 3 531;}
+/* Iridescent 5-color porcelain aurora ribbons & interactive grabbable paper butterflies. */
+.silk {left:-6%;width:112%;overflow:visible;transform-origin:50% 100%;animation:silk-drift 15s ease-in-out alternate infinite;}
+@keyframes silk-drift {from{transform:scaleY(.95) skewX(-2.2deg);}to{transform:scaleY(1.09) skewX(2.2deg);}}
+.aurora-veil {opacity:.88;animation:aurora-breathe 11s ease-in-out alternate infinite;}
+.aurora-veil.alt {animation-delay:-5.5s;}
+@keyframes aurora-breathe {from{opacity:.66;}to{opacity:1;}}
+.aurora-glow {opacity:.34;filter:blur(7px);}
+.aurora-band {animation:aurora-shift 12s ease-in-out alternate infinite;}
+.aurora-band.b2 {animation-duration:15s;animation-delay:-4s;}
+.aurora-band.b3 {animation-duration:13s;animation-delay:-7s;}
+@keyframes aurora-shift {from{opacity:.64;}to{opacity:1;}}
+.aurora-lines {opacity:.82;}
+.aurora-stroke {stroke-dasharray:620 60;animation:aurora-glide 24s linear infinite;}
+.aurora-stroke.s2 {animation-duration:28s;animation-direction:reverse;opacity:.76;}
+.aurora-stroke.s3 {animation-duration:22s;opacity:.82;}
+.aurora-stroke.s4 {animation-duration:30s;animation-direction:reverse;opacity:.62;}
+@keyframes aurora-glide {to{stroke-dashoffset:-680;}}
+.filament {stroke-width:2.35;stroke-linecap:round;stroke-dasharray:26 42 78 460;
+  animation:weave 12.5s linear infinite;opacity:.88;
+  filter:drop-shadow(0 0 4px #f7c27c66);}
+.filament.fine {stroke-width:1.75;animation:weave 16s linear reverse infinite;stroke-dasharray:56 32 18 500;opacity:.84;}
+.filament.prism {stroke-width:1.4;animation:weave 19s linear -6s infinite;stroke-dasharray:18 26 96 480;opacity:.74;}
+.filament.shimmer {stroke-width:1.15;animation:weave 10.5s linear -3s reverse infinite;stroke-dasharray:14 68 32 520;opacity:.78;filter:none;}
 @keyframes weave {to{stroke-dashoffset:-1184;}}
-/* Keep the silk floating on its own layer. Avoid re-rasterising its full
-   SVG for the small gold dashes while the paper hinge is moving. */
-main[data-motion] .filament {animation-play-state:paused;}
+/* Pause SVG dash motion while the 3D card hinge is actively swinging. */
+main[data-motion] .filament,main[data-motion] .aurora-stroke {animation-play-state:paused;}
 .stage canvas {will-change:transform;}
 .dock button.step:active:not(:disabled),#toggle:active:not(:disabled) {transition-duration:65ms;}
-.flight {position:absolute;inset:0;pointer-events:none;transition:transform 1.24s var(--ease);--wing:#d86854;}
+.flight {position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;--wing:#d86854;}
 :is([data-card=card-04],[data-card=card-05],[data-card=card-06],[data-card=card-07]) .flight {--wing:#549e98;}
 :is([data-card=card-08],[data-card=card-09],[data-card=card-12]) .flight {--wing:#6477ac;}
-.butterfly {position:absolute;left:13%;top:38%;width:clamp(36px,4.1vw,74px);aspect-ratio:1;
-  perspective:210px;opacity:.89;animation:meander 13s ease-in-out -3s infinite;}
-.butterfly:nth-of-type(2){left:82%;top:34%;width:clamp(28px,3.16vw,58px);--wing:#d6a251;
-  animation:meander 16s ease-in-out -8s reverse infinite;opacity:.80;}
-.butterfly:nth-of-type(3){left:78%;top:46%;width:clamp(23px,2.18vw,40px);
-  animation:meander 14s ease-in-out -6s infinite;opacity:.6;}
+.butterfly {
+  position:absolute;left:0;top:0;width:clamp(42px,4.4vw,76px);aspect-ratio:1;
+  perspective:210px;opacity:.91;pointer-events:auto;cursor:grab;
+  touch-action:none;will-change:transform;
+  transition:opacity .28s ease;
+}
+.butterfly:nth-of-type(2){width:clamp(34px,3.5vw,60px);--wing:#d6a251;opacity:.85;}
+.butterfly:nth-of-type(3){width:clamp(28px,2.5vw,44px);opacity:.72;}
+/* Subtle enlarged invisible touch target for effortless catching on desktop & phone. */
+.butterfly::after {
+  content:"";position:absolute;inset:-14px;border-radius:50%;pointer-events:auto;
+  background:radial-gradient(circle,#fff5cf00 35%,#f7c86d00 100%);
+  opacity:0;transform:scale(.55);
+  transition:opacity .26s var(--ease),transform .32s var(--ease),box-shadow .28s;
+}
 .butterfly::before {content:"";position:absolute;left:48%;top:43%;width:4%;height:26%;border-radius:100%;background:#995f2d;}
 .butterfly svg {position:absolute;left:0;top:0;width:50%;height:100%;transform-origin:100% 50%;
-  color:var(--wing);animation:flap 1.50s ease-in-out infinite;filter:drop-shadow(0 2px 1.5px #a8663c39);}
+  color:var(--wing);animation:flap 1.45s ease-in-out infinite;filter:drop-shadow(0 2px 2px #a8663c3b);
+  pointer-events:none;}
 .butterfly svg+svg {--mirror:-1;}
 .butterfly:nth-of-type(2) svg {animation-duration:1.22s;}
 .butterfly:nth-of-type(3) svg {animation-duration:1.08s;}
+@media (hover:hover) {
+  .butterfly:not(.caught):hover { opacity:1; }
+  .butterfly:not(.caught):hover svg { filter:drop-shadow(0 0 6px #f3be6878); }
+}
+/* Caught special effects: excited rapid wing-flutter + warm iridescent golden capture aura. */
+.butterfly.caught {
+  cursor:grabbing;z-index:5;opacity:1;
+}
+.butterfly.caught::after {
+  inset:-24px;opacity:1;transform:scale(1.1);border:0;
+  background:radial-gradient(circle,#fffbe694 0%,#ffd87d4f 34%,#f49cb22c 56%,#7ad8c51c 74%,transparent 100%);
+  box-shadow:none;filter:blur(6px);
+  animation:caught-halo .62s ease-in-out infinite alternate;
+}
+.butterfly.caught svg {
+  animation:flap-caught .22s ease-in-out infinite!important;
+  filter:drop-shadow(0 0 8px #ffd87ce0) drop-shadow(0 0 14px #f39bb270)!important;
+}
+.butterfly.releasing svg {
+  animation-duration:.56s!important;
+  filter:drop-shadow(0 0 5px #f7c77480);
+}
+@keyframes caught-halo {
+  from { transform:scale(.96); opacity:.86; }
+  to { transform:scale(1.16); opacity:1; }
+}
 @keyframes flap {
   0%,50%,100%{transform:scaleX(var(--mirror,1)) rotateY(14deg);}
   16%,67%{transform:scaleX(var(--mirror,1)) rotateY(59deg);}
   34%,86%{transform:scaleX(var(--mirror,1)) rotateY(28deg);}
 }
-@keyframes meander {
-  0%,100%{transform:translate(-2vw,8vh) rotate(19deg);}
-  24%{transform:translate(5vw,-5vh) rotate(36deg);}
-  50%{transform:translate(1vw,-15vh) rotate(-20deg);}
-  78%{transform:translate(-4vw,-2vh) rotate(-28deg);}
+@keyframes flap-caught {
+  0%,100%{transform:scaleX(var(--mirror,1)) rotateY(10deg);}
+  50%{transform:scaleX(var(--mirror,1)) rotateY(75deg);}
+}
+.wing-dust {
+  position:absolute;pointer-events:none;border-radius:50%;
+  box-shadow:0 0 7px #ffd97acc;will-change:transform,opacity;
+}
+.wing-dust.star {
+  border-radius:0;
+  filter:drop-shadow(0 0 3px #f6c05ecc);
+  clip-path:polygon(50% 0,58% 38%,100% 50%,58% 62%,50% 100%,42% 62%,0 50%,42% 38%);
 }
 .ripple {position:absolute;width:174px;height:174px;margin:-87px;border:1.5px solid #ce8c46;
   box-shadow:0 0 0 12px #ffb36824,inset 0 0 18px #ffc78c66;opacity:0;border-radius:50%;}
 @media (max-width:740px) {
-  .butterfly {left:5%;top:26%;width:33px;}.butterfly:nth-of-type(2){left:87%;top:76%;}
-  .butterfly:nth-of-type(3){left:88%;top:29%;}
+  .butterfly {width:38px;}.butterfly:nth-of-type(2){width:34px;}
+  .butterfly:nth-of-type(3){width:28px;}
   /* A warm translucent backing instead of filtering the rotating WebGL
      canvas and the moving silk underneath each thumbnail every frame. */
   .dock {background:linear-gradient(140deg,#fffdf9f5,#fffaeff2);
     -webkit-backdrop-filter:none;backdrop-filter:none;}
   .butterfly svg,.petal.near,.mini img,.mini[aria-current] img,.mini:focus-visible img {filter:none;}
-  .filament {animation:none;}
+  .aurora-glow {filter:none;opacity:.16;}
+  .filament {filter:none;}
   .petal.near {background:radial-gradient(ellipse,#ef877c99,transparent 73%);box-shadow:none;}
 }
 @media (prefers-reduced-motion:reduce){.butterfly svg+svg {transform:scaleX(-1);}}
@@ -741,8 +829,9 @@ main[data-motion] .filament {animation-play-state:paused;}
 /* Independent Finale Chapter: Lantern-lit translucent porcelain keepsake scroll. */
 main[data-finale=true] > header,
 main[data-finale=true] > .space,
+main[data-finale=true] > .flight,
 main[data-finale=true] > footer {
-  opacity:0; pointer-events:none; transition:opacity .42s ease;
+  opacity:0; pointer-events:none; transition:opacity .22s ease;
 }
 .finale {
   position:fixed; inset:0; z-index:11; isolation:isolate; overflow:hidden;
@@ -754,7 +843,7 @@ main[data-finale=true] > footer {
     radial-gradient(ellipse at 88% 74%, #e5dcf472, transparent 60%),
     linear-gradient(168deg, #fff8eb, #fffcf5 40%, #fcedea 74%, #fff8ec),
     #fffaf2;
-  animation:appear .52s var(--ease) both;
+  animation:appear .36s var(--ease) both;
 }
 .finale::after {
   content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
@@ -806,6 +895,9 @@ main[data-finale=true] > footer {
 .finale-poem {
   font:500 clamp(13.5px,2.1vh,16px)/1.92 var(--serif); letter-spacing:.07em; color:#5d382a;
 }
+.finale-progress {
+  font:500 12px/1.4 var(--serif); letter-spacing:.13em; color:#9a6b43;
+}
 .finale-seals {
   display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:clamp(6px,1.4vw,10px);
   width:100%; max-width:366px; padding:4px 0;
@@ -816,10 +908,25 @@ main[data-finale=true] > footer {
   background:linear-gradient(145deg,#fffdf8,#f9ebd8);
   box-shadow:0 2px 5px #884e261a, inset 0 0 0 1px #cfa3686e, inset 0 1px 1px #fff;
 }
+.seal-gem.opened {
+  color:#fff6e2;
+  background:linear-gradient(145deg,#c63e30,#a3291f);
+  box-shadow:0 3px 10px #b2482636, inset 0 0 0 1px #f4cc82c4;
+}
+.finale.all-opened .seal-gem.opened {
+  box-shadow:0 3px 12px #c87b2d47, 0 0 0 1.5px #e6b66799, inset 0 0 0 1px #ffebb8d9;
+}
 .seal-gem:hover {
   color:#fff5df; background:linear-gradient(145deg,#c23b2e,#9c261d);
   transform:translateY(-2px) scale(1.06);
   box-shadow:0 5px 12px #96281e36, inset 0 0 0 1px #f4ca82a8;
+}
+.finale-complete {
+  font:600 clamp(12.5px,1.9vh,14.5px)/1.5 var(--serif); letter-spacing:.17em; color:#9b2d22;
+  padding:5px 16px; border-radius:99px;
+  background:linear-gradient(135deg,#fffbf0e8,#fbe8c9d9);
+  box-shadow:inset 0 0 0 1px #d6a45b7d, 0 3px 12px -4px #b36b242e;
+  animation:reveal .62s var(--ease) both;
 }
 .finale-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; padding-top:4px; }
 .finale-btn {
@@ -836,6 +943,7 @@ main[data-finale=true] > footer {
 @media (max-width:480px) {
   .finale-scroll { padding:18px 15px; gap:9px; border-radius:22px; }
   .finale-poem { font-size:13px; line-height:1.76; }
+  .finale-complete { font-size:clamp(11px,3.05vw,13px); letter-spacing:.08em; padding:5px 11px; white-space:nowrap; }
   .finale-btn { min-height:38px; padding:0 15px; font-size:13.5px; }
 }
 @media(max-width:740px){

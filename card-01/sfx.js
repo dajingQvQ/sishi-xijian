@@ -29,38 +29,105 @@ function makeWakes(audioCtx) {
     }
   }
 
-  // Match the two staggered entrances and easing in heart.js.
-  for (const start of [0, .115]) {
+  // Warm silk-string guzheng pluck + crystalline jade overtone for festive courtship.
+  function pluck(time, hz, level, decay, pan = 0, bellMix = 0.22) {
+    const first = Math.max(0, Math.round(time * rate));
+    const length = Math.min(left.length - first, Math.ceil(decay * rate * 5.2));
+    if (length <= 0) return;
+    const lGain = .74 - pan * .46, rGain = .74 + pan * .46;
+    const attack = Math.max(18, Math.round(.0032 * rate));
+    for (let k = 0; k < length; k++) {
+      const dt = k / rate;
+      const vib = dt > .055 ? .0024 * Math.sin(2 * Math.PI * 5.6 * (dt - .055)) : 0;
+      const w = 2 * Math.PI * hz * (1 + vib) * dt;
+      const env = Math.min(1, k / attack) * Math.exp(-dt / decay);
+      const body = Math.sin(w)
+        + .46 * Math.sin(2 * w) * Math.exp(-dt / (decay * .48))
+        + .22 * Math.sin(3 * w) * Math.exp(-dt / (decay * .26))
+        + .14 * Math.sin(4 * w) * Math.exp(-dt / (decay * .12));
+      const chime = bellMix * Math.sin(2 * Math.PI * hz * 2.0 * dt) * Math.exp(-dt / (decay * .38));
+      const s = (body + chime) * level * env;
+      left[first + k] += s * lGain;
+      right[first + k] += s * rGain;
+    }
+  }
+
+  // Gentle spring-water shimmer underneath the playful courtship duet.
+  for (const start of [0, .125]) {
     wake.fill(0);
-    for (let t = start; t < 2.25; t += .0008 + random() * .0045) {
+    for (let t = start; t < 2.22; t += .0016 + random() * .0065) {
       const size = random();
-      const surge = .6 + .34 * Math.sin(17 * (t - start) + 4 * start);
-      bubble(t, 475 + 3500 * (1 - size) ** 1.5, .112 * surge * random() ** 2, .0014 + size * .0038);
+      const surge = .55 + .35 * Math.sin(15 * (t - start) + 4 * start);
+      bubble(t, 520 + 3200 * (1 - size) ** 1.5, .058 * surge * random() ** 2, .0014 + size * .0035);
     }
     let low = 0, mid = 0, high = 0, body = 0;
     for (let i = Math.ceil(start * rate); i < wake.length; i++) {
       const t = i / rate - start;
-      const glide = Math.max(0, 1 - t / (2.4 - start));
+      const glide = Math.max(0, 1 - t / (2.35 - start));
       const white = random() * 2 - 1;
       low += .046 * (white - low);
       mid += .22 * (white - mid);
       high += .54 * (white - high);
       body += .21 * (mid - low - body);
-      const stroke = .73 + .19 * Math.sin(11 * t - t * t) + .08 * Math.sin(23 * t);
-      const wash = body * .22 + (high - mid) * .029 + wake[i];
-      const level = Math.min(1, t / .22, (swimDuration - i / rate) / .59);
-      const sample = wash * level * stroke * (.54 + .7 * glide);
-      const pan = (start ? 1 : -1) * (.12 + .55 * glide * glide);
+      const stroke = .72 + .20 * Math.sin(11 * t - t * t) + .08 * Math.sin(23 * t);
+      const wash = body * .105 + (high - mid) * .014 + wake[i];
+      const level = Math.min(1, t / .18, (swimDuration - i / rate) / .55);
+      const sample = wash * level * stroke * (.48 + .62 * glide);
+      const pan = (start ? 1 : -1) * (.16 + .56 * glide * glide);
       left[i] += sample * (.75 - pan * .5);
       right[i] += sample * (.75 + pan * .5);
     }
   }
-  // One small drop at the meeting point, also used for the opening gesture.
+
+  // Joyful D-major pentatonic guzheng & jade-bell wedding courtship melody:
+  // 1) Left swan playful call (0.014s..0.28s, panned left)
+  pluck(.014, 440.00, .036, .16, -.74, .18);
+  pluck(.052, 587.33, .042, .20, -.64, .24);
+  pluck(.165, 659.25, .036, .19, -.48, .22);
+  pluck(.285, 739.99, .038, .22, -.34, .26);
+  // 2) Right swan coy answer (0.43s..0.72s, panned right)
+  pluck(.430, 739.99, .036, .19, .62, .24);
+  pluck(.555, 880.00, .040, .21, .48, .28);
+  pluck(.685, 987.77, .042, .24, .34, .34);
+  // 3) Lively syncopated water-chase & swallow crossover duet (0.90s..1.56s)
+  pluck(.900, 880.00, .035, .18, -.42, .25);
+  pluck(1.035, 987.77, .037, .18, .42, .28);
+  pluck(1.165, 1174.66, .041, .22, -.28, .36);
+  pluck(1.310, 1318.51, .036, .20, .28, .36);
+  pluck(1.435, 987.77, .033, .17, -.18, .25);
+  pluck(1.545, 880.00, .035, .19, .18, .26);
+  // 4) Ascending guzheng glissando (拂弦牵红线, 1.68s..2.08s)
+  const gliss = [587.33, 659.25, 739.99, 880.00, 987.77, 1174.66, 1318.51];
+  gliss.forEach((hz, idx) => {
+    const p = idx / (gliss.length - 1);
+    pluck(1.68 + idx * .056, hz, .028 + .012 * p, .19, (.5 - p) * .42, .30);
+  });
+  // 5) Auspicious heart-kiss drop & warm wedding bell chord (2.26s..2.64s, also used by playWaterDrop at 2.25s)
   wake.fill(0);
-  bubble(2.4, 595, .059, .011);
-  for (let i = 2.4 * rate; i < wake.length; i++) {
+  bubble(2.265, 620, .046, .011);
+  for (let i = Math.round(2.26 * rate); i < wake.length; i++) {
     left[i] += wake[i];
     right[i] += wake[i];
+  }
+  pluck(2.265, 587.33, .032, .16, -.12, .22);
+  pluck(2.280, 880.00, .034, .16, .12, .28);
+  pluck(2.300, 1174.66, .038, .15, 0, .42);
+  pluck(2.325, 1479.98, .030, .14, 0, .48);
+
+  // Clean raised-cosine tail fade before 2.70s and gentle RMS calibration.
+  const fadeStart = Math.round(2.58 * rate), fadeEnd = Math.round(2.695 * rate);
+  for (let i = fadeStart; i < left.length; i++) {
+    const f = i >= fadeEnd ? 0 : .5 * (1 + Math.cos(Math.PI * (i - fadeStart) / (fadeEnd - fadeStart)));
+    left[i] *= f;
+    right[i] *= f;
+  }
+  let sumSq = 0;
+  for (let i = 0; i < left.length; i++) sumSq += left[i] * left[i] + right[i] * right[i];
+  const rms = Math.sqrt(sumSq / (2 * left.length));
+  const scale = rms > 0 ? .0215 / rms : 1;
+  for (let i = 0; i < left.length; i++) {
+    left[i] = Math.tanh((left[i] * scale) / .175) * .175;
+    right[i] = Math.tanh((right[i] * scale) / .175) * .175;
   }
   return buffer;
 }
@@ -94,8 +161,49 @@ export function createSfx(theme = 'wedding', toggleButton) {
   }
 
   let wakes, swim, request = 0;
+  let ambienceTimer = 0, ambienceStep = 0, ambienceActive = false;
+
+  function stopSplashAmbience() {
+    ambienceActive = false;
+    clearTimeout(ambienceTimer);
+    ambienceTimer = 0;
+  }
+
+  function startSplashAmbience() {
+    if (muted || ambienceActive) return false;
+    const nav = window.navigator;
+    if (ctx?.state !== 'running' && nav?.userActivation?.hasBeenActive === false &&
+        nav.getAutoplayPolicy?.('audiocontext') !== 'allowed') return false;
+    const audioCtx = ensureCtx(true);
+    if (!audioCtx?.createOscillator) return false;
+    ambienceActive = true;
+    const phrases = [
+      [587.33, 739.99, 880.0, 1174.66],
+      [659.25, 880.0, 987.77, 1318.51],
+      [739.99, 987.77, 1174.66, 1479.98],
+      [880.0, 1174.66, 1318.51, 1760.0],
+    ];
+    const schedulePhrase = () => {
+      if (!ambienceActive || muted || !ctx || ctx.state !== 'running') {
+        ambienceTimer = 0;
+        return;
+      }
+      const notes = phrases[ambienceStep++ % phrases.length];
+      notes.forEach((f, idx) => {
+        playTone(ctx, { delay: idx * 0.24, freq: f, type: idx % 2 ? 'sine' : 'triangle', duration: 1.15, gainPeak: 0.026 });
+        if (idx === notes.length - 1) {
+          playTone(ctx, { delay: idx * 0.24 + 0.04, freq: f * 2, type: 'sine', duration: 0.72, gainPeak: 0.011 });
+        }
+      });
+      ambienceTimer = setTimeout(schedulePhrase, 2950);
+    };
+    ambienceTimer = setTimeout(schedulePhrase, 220);
+    return true;
+  }
+
   function stopSwim() {
     request++;
+    stopSplashAmbience();
     if (!swim) return;
     const now = ctx.currentTime;
     swim.gain.gain.setTargetAtTime(0, now, .022);
@@ -139,6 +247,22 @@ export function createSfx(theme = 'wedding', toggleButton) {
     if (audioCtx.state === 'running') return play();
     audioCtx.resume().then(play, () => {});
     return true;
+  }
+
+  function startAutoplaySwim(elapsedSeconds = 0, onPlaying) {
+    if (muted || elapsedSeconds >= swimDuration) return false;
+    if (startSwim(elapsedSeconds)) return true;
+    const audioCtx = ensureCtx(false);
+    if (!audioCtx) return false;
+    if (audioCtx.state === 'running') return startSwim(elapsedSeconds);
+    const begun = performance.now();
+    audioCtx.resume?.().then(() => {
+      if (muted || audioCtx.state !== 'running') return;
+      const elapsed = elapsedSeconds + (performance.now() - begun) / 1000;
+      const ok = elapsed < 2.45 ? startSwim(elapsed) : startSplashAmbience();
+      if (ok) onPlaying?.();
+    }, () => {});
+    return false;
   }
 
   function makeNoiseBuffer(audioCtx, durationSec) {
@@ -315,7 +439,7 @@ export function createSfx(theme = 'wedding', toggleButton) {
 
   return {
     isMuted: () => muted,
-    setMuted, startSwim, stopSwim,
+    setMuted, startSwim, startAutoplaySwim, stopSwim,
     playWaterDrop: () => startSwim(2.25, true),
     setTheme(value) { theme = value || 'wedding'; },
     turnPage() {
@@ -342,6 +466,81 @@ export function createSfx(theme = 'wedding', toggleButton) {
       // Soft cotton cardstock closing brush + muted paper tap
       playNoiseBurst(audioCtx, { delay: 0, duration: 0.22, freq: 1900, sweepTo: 750, q: 1.3, gainPeak: 0.12 });
       playTone(audioCtx, { delay: 0.14, freq: 155, endFreq: 85, type: 'sine', duration: 0.12, gainPeak: 0.08 });
+    },
+    playSeal() {
+      const audioCtx = ensureCtx();
+      if (!audioCtx) return;
+      // Soft low-frequency vermilion stamp kiss on warm cotton paper
+      playTone(audioCtx, { delay: 0, freq: 136, endFreq: 72, type: 'sine', duration: 0.14, gainPeak: 0.085 });
+      playNoiseBurst(audioCtx, { delay: 0.008, duration: 0.075, freq: 620, sweepTo: 320, q: 1.4, gainPeak: 0.055 });
+    },
+    playJade(pitchOffset = 0, unlock = false) {
+      if (muted || (!unlock && !ctx)) return;
+      const audioCtx = ensureCtx();
+      if (!audioCtx) return;
+      // Restrained pentatonic jade-bead chime on thumbnail/seal step
+      const notes = [1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+      const base = notes[((pitchOffset % 5) + 5) % 5];
+      playTone(audioCtx, { delay: 0, freq: base, type: 'sine', duration: 0.25, gainPeak: 0.032 });
+      playTone(audioCtx, { delay: 0.006, freq: base * 2, type: 'sine', duration: 0.13, gainPeak: 0.011 });
+    },
+    playSplashTap(step = 0) {
+      if (muted) return;
+      const audioCtx = ensureCtx();
+      if (!audioCtx?.createOscillator) return;
+      // Joyful climbing pentatonic silk-pluck + silver bell when tapping the lake
+      const scale = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66, 1318.51, 1479.98];
+      const f = scale[((step % scale.length) + scale.length) % scale.length];
+      playTone(audioCtx, { delay: 0, freq: f, type: 'triangle', duration: 0.42, gainPeak: 0.058 });
+      playTone(audioCtx, { delay: 0.012, freq: f * 2, type: 'sine', duration: 0.30, gainPeak: 0.028 });
+    },
+    playHeartBloom() {
+      if (muted || !ctx || ctx.state !== 'running') return;
+      if (!ctx.createOscillator) return;
+      // Warm auspicious chime bloom right when the two swans' bills form the heart
+      [587.33, 880.0, 1174.66, 1479.98].forEach((f, idx) => {
+        playTone(ctx, { delay: idx * 0.055, freq: f, type: idx % 2 ? 'sine' : 'triangle', duration: 0.85, gainPeak: 0.042 });
+      });
+    },
+    playWeddingOpen() {
+      if (muted) return;
+      const audioCtx = ensureCtx();
+      if (!audioCtx?.createOscillator) return;
+      // Celebratory Chinese wedding silk-harp & twin-jade cascade upon opening the album
+      const cascade = [587.33, 739.99, 880.0, 987.77, 1174.66, 1479.98, 1760.0];
+      cascade.forEach((f, idx) => {
+        playTone(audioCtx, { delay: idx * 0.048, freq: f, type: 'triangle', duration: 0.78, gainPeak: 0.048 });
+        if (idx >= 3) {
+          playTone(audioCtx, { delay: idx * 0.048 + 0.015, freq: f * 2, type: 'sine', duration: 0.45, gainPeak: 0.020 });
+        }
+      });
+      if (audioCtx.createBiquadFilter) {
+        playNoiseBurst(audioCtx, { delay: 0.02, duration: 0.32, freq: 1250, sweepTo: 2600, q: 1.6, gainPeak: 0.055 });
+      }
+    },
+    startSplashAmbience,
+    stopSplashAmbience,
+    playButterflyCatch() {
+      if (muted) return;
+      const audioCtx = ensureCtx();
+      if (!audioCtx?.createOscillator) return;
+      // Feathery flutter + sparkling high jade shimmer when catching a butterfly
+      playTone(audioCtx, { delay: 0, freq: 1318.51, endFreq: 1760.0, type: 'sine', duration: 0.20, gainPeak: 0.036 });
+      playTone(audioCtx, { delay: 0.045, freq: 1975.53, type: 'sine', duration: 0.28, gainPeak: 0.024 });
+      if (audioCtx.createBiquadFilter) {
+        playNoiseBurst(audioCtx, { delay: 0, duration: 0.11, freq: 2400, sweepTo: 3600, q: 2.2, gainPeak: 0.028 });
+      }
+    },
+    playButterflyRelease() {
+      if (muted) return;
+      const audioCtx = ensureCtx();
+      if (!audioCtx?.createOscillator) return;
+      // Light ascending airy chime when releasing a butterfly back into flight
+      playTone(audioCtx, { delay: 0, freq: 1479.98, type: 'sine', duration: 0.24, gainPeak: 0.028 });
+      playTone(audioCtx, { delay: 0.055, freq: 1760.0, type: 'sine', duration: 0.30, gainPeak: 0.022 });
+      if (audioCtx.createBiquadFilter) {
+        playNoiseBurst(audioCtx, { delay: 0, duration: 0.14, freq: 1900, sweepTo: 2900, q: 2.0, gainPeak: 0.026 });
+      }
     },
     playFinale() {
       const audioCtx = ensureCtx();

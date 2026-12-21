@@ -1,11 +1,12 @@
-import { heartWelcome } from './heart.js?v=43';
-import { foldedPaper } from './paper3d.js?v=43';
-import { createSfx } from './sfx.js?v=43';
-import { assetShelf, folderFor } from './assets.js?v=43';
-import { bindDock } from './dock.js?v=43';
-import { paperAir } from './petals.js?v=43';
-import { coverGlide } from './glide.js?v=43';
-import { createFinale } from './finale.js?v=43';
+import { heartWelcome } from './heart.js?v=49';
+import { foldedPaper } from './paper3d.js?v=49';
+import { createSfx } from './sfx.js?v=49';
+import { assetShelf, folderFor } from './assets.js?v=49';
+import { bindDock } from './dock.js?v=49';
+import { paperAir } from './petals.js?v=49';
+import { coverGlide } from './glide.js?v=49';
+import { createFinale } from './finale.js?v=49';
+import { interactiveButterflies } from './butterflies.js?v=49';
 
 const $ = selector=>document.querySelector(selector);
 const main=$('main'), stage=$('#stage'), proof=$('.proof'), splash=$('#splash');
@@ -37,27 +38,36 @@ const cache=assetShelf({ahead,bound:published,artRevision:published?'?v='+artVer
   reuse:id=>album?.art(id)});
 const sfx=createSfx('wedding',$('#music-toggle'));
 const air=paperAir($('.petals'),reduced);
-const engine=import('./album.js?v=43');
+const wings=interactiveButterflies($('.flight'),reduced,sfx);
+const engine=import('./album.js?v=49');
 let album,scene,open=false,fortunes=[],index=0,timer,noticeTimer;
 let currentPrint=null;
 let current=-1, generation=0, warmTimer, flat=false, entered=false, restored=false;
 let flipPending=false, greetPending=false, focusMode=0;
+let focusHintShown=false, focusHintTimer=0;
+const OPENED_KEY='wedding-cards:opened';
+const openedCards=new Set();
+try {
+  const saved=JSON.parse(sessionStorage.getItem(OPENED_KEY)||'[]');
+  if(Array.isArray(saved)) for(const id of saved) if(ids.includes(id)) openedCards.add(id);
+} catch { /* storage optional */ }
 const direct=/\/card-\d\d\/(?:index\.html)?$/.test(location.pathname);
 
 const finale=createFinale($('#finale'),reduced,{
   sfx,
+  ids,
   onBack(){
     delete main.dataset.finale;
-    if(!reader.open){album?.pause(false);air.pause(false);}
+    if(!reader.open){album?.pause(false);air.pause(false);wings.pause(false);}
   },
   onRestart(){
     delete main.dataset.finale;
-    album?.pause(false);air.pause(false);
+    album?.pause(false);air.pause(false);wings.pause(false);
     dock.move(0,1);
   },
   onSelect(targetIdx){
     delete main.dataset.finale;
-    album?.pause(false);air.pause(false);
+    album?.pause(false);air.pause(false);wings.pause(false);
     dock.move(targetIdx,targetIdx>=current?1:-1);
   }
 });
@@ -65,10 +75,12 @@ function openFinale() {
   if(!entered) return;
   if(reader.open) reader.close();
   hideFortune();
+  finale.setOpened?.(openedCards);
   main.dataset.finale='true';
-  album?.pause(true);air.pause(true);
+  album?.pause(true);air.pause(true);wings.pause(true);
   finale.open();
 }
+finale.setOpened?.(openedCards);
 const dock=bindDock(links,choose,reduced,openFinale,(i,dir)=>{
   if(!dir){album?.releasePress();return;}
   if(!entered||flat||!album)return;
@@ -81,6 +93,26 @@ const dock=bindDock(links,choose,reduced,openFinale,(i,dir)=>{
 const resetGestures=bindStage();
 
 
+function clearFocusHint() {
+  clearTimeout(focusHintTimer);
+  focusHintTimer=0;
+  focusBtn?.classList.remove('hint-glow');
+}
+function maybeShowFocusHint() {
+  if(focusHintShown||!entered||!open||!focusBtn||focusBtn.hidden) return;
+  focusHintShown=true;
+  clearFocusHint();
+  if(reduced.matches) return;
+  focusBtn.classList.add('hint-glow');
+  focusHintTimer=setTimeout(clearFocusHint,4200);
+}
+function recordOpened(i) {
+  const id=ids[i];
+  if(!id||openedCards.has(id)) return;
+  openedCards.add(id);
+  try { sessionStorage.setItem(OPENED_KEY,JSON.stringify([...openedCards])); } catch { /* private browsing */ }
+  finale.setOpened?.(openedCards);
+}
 function syncFocusLabel() {
   if(!focusBtn) return;
   const label=focusMode===1?'赏雕':focusMode===-1?'全景':'推近';
@@ -129,8 +161,13 @@ function flip() {
   scene?.setOpen(open);
   syncControls();
   $('.writing').scrollTop=0;
-  if(open) {sfx.playOpen();air.celebrate(.58);}
+  if(open) {
+    recordOpened(current);
+    maybeShowFocusHint();
+    sfx.playOpen();air.celebrate(.58);
+  }
   else {
+    clearFocusHint();
     sfx.playClose();
     if(restored)recover3D();
   }
@@ -150,7 +187,7 @@ function showReader() {
   hideFortune();
   reader.showModal();
   $('.reader-copy').scrollTop=0;
-  album?.pause(true);air.pause(true);
+  album?.pause(true);air.pause(true);wings.pause(true);
 }
 function notice(text) {
   clearTimeout(noticeTimer);
@@ -199,7 +236,7 @@ function wireControls() {
   toggle.addEventListener('click',flip);
   read.addEventListener('click',showReader);
   $('#dismiss').addEventListener('click',()=>reader.close());
-  reader.addEventListener('close',()=>{album?.pause(false);air.pause(false);});
+  reader.addEventListener('close',()=>{album?.pause(false);air.pause(false);wings.pause(false);});
   reader.addEventListener('click',event=>{
     if(event.target!==reader) return;
     const rect=reader.getBoundingClientRect();
@@ -213,6 +250,7 @@ function wireControls() {
   });
   focusBtn?.addEventListener('click',()=>{
     if(!open||!scene?.setFocus) return;
+    clearFocusHint();
     focusMode=focusMode===0?1:focusMode===1?-1:0;
     scene.setFocus(focusMode);
     syncFocusLabel();
@@ -224,11 +262,11 @@ function wireControls() {
       if(event.key==='Escape'||event.key==='ArrowLeft') {
         event.preventDefault();
         finale.close();delete main.dataset.finale;
-        album?.pause(false);air.pause(false);
+        album?.pause(false);air.pause(false);wings.pause(false);
       } else if(event.key==='ArrowRight'||event.key==='Home'||event.key==='Enter'||event.code==='Space') {
         event.preventDefault();
         finale.close();delete main.dataset.finale;
-        album?.pause(false);air.pause(false);
+        album?.pause(false);air.pause(false);wings.pause(false);
         dock.move(0,1);
       }
       return;
@@ -254,19 +292,21 @@ function wireControls() {
     if(target!==-1) dock.move(target);
   });
   window.addEventListener('pagehide',event=>{
-    if(event.persisted) {album?.pause(true);air.pause(true);return;}
+    if(event.persisted) {album?.pause(true);air.pause(true);wings.pause(true);return;}
     generation++;
     clearTimeout(warmTimer);
     clearTimeout(inkTimer);
+    clearFocusHint();
     glide.reset();
     finale.dispose();
+    wings.dispose();
     cache.clear();
     album?.dispose();
     if(scene?.css3d)scene.dispose();
     currentPrint=null;
   });
   window.addEventListener('pageshow',event=>{
-    if(event.persisted && entered && !reader.open) {album?.pause(false);air.pause(false);}
+    if(event.persisted && entered && !reader.open) {album?.pause(false);air.pause(false);wings.pause(false);}
   });
 }
 
@@ -420,6 +460,7 @@ function reveal() {
   if(scene?.greetEntry) scene.greetEntry();
   else greetPending=true;
   air.pause(false);
+  wings.pause(false);
   air.celebrate(.65);
   if(flat&&!scene)recover3D();
 }
@@ -474,8 +515,9 @@ function prepareNeighbours(i,direction) {
 async function choose(i,direction=0,restore=false) {
   const stamp=performance.now(),token=++generation;
   clearTimeout(warmTimer);
-  if(finale.isOpen()){finale.close();delete main.dataset.finale;if(entered){album?.pause(false);air.pause(false);}}
+  if(finale.isOpen()){finale.close();delete main.dataset.finale;if(entered){album?.pause(false);air.pause(false);wings.pause(false);}}
   glide.reset();
+  clearFocusHint();
   focusMode=0;
   flipPending=false;
   toggle.classList.remove('queued');
@@ -509,7 +551,7 @@ async function choose(i,direction=0,restore=false) {
   }
   if(!preview)album?.anticipate(direction);
   if(reader.open) reader.close();
-  if(current>=0&&!restore) sfx.turnPage();
+  if(current>=0&&!restore) {sfx.turnPage();sfx.playJade?.(i);}
   if(open) hideFortune();
   if(current<0 && ids[i]!==main.dataset.initial) {
     proof.src=new URL('art/preview.webp?v='+artVersion,folderFor(ids[i])).href;
@@ -549,7 +591,7 @@ async function choose(i,direction=0,restore=false) {
       }
     }
     if(useWebGL) {
-      if(!album) album=api.createAlbum(paper,reduced,ahead);
+      if(!album) album=api.createAlbum(paper,reduced,ahead,{onSealStamp:()=>sfx.playSeal?.()});
       const next=await album.present(assets,preview?0:direction,stamp,()=>i===current && open);
       if(token!==generation || !next) return;
       resetGestures();
@@ -612,15 +654,10 @@ if(location.protocol==='file:') {
   const target=ids.indexOf(location.hash.slice(1));
   air.pause(true);
   heartWelcome(splash,reduced,reveal,sfx);
-  const wings=$('.flight'), ripple=$('.ripple');
+  const ripple=$('.ripple');
   const placid=()=>reduced.matches||!entered;
-  document.addEventListener('pointermove',e=>{
-    if(placid()||e.pointerType!=='mouse')return;
-    const x=(e.clientX/innerWidth-.5)*38,y=(e.clientY/innerHeight-.5)*30;
-    wings.style.transform='translate3d('+x+'px,'+y+'px,0)';
-  },{passive:true});
   main.addEventListener('pointerdown',e=>{
-    if(placid()||e.target.closest('button,nav,article,dialog'))return;
+    if(placid()||e.target.closest('button,nav,article,dialog,.butterfly'))return;
     ripple.style.left=e.clientX+'px';ripple.style.top=e.clientY+'px';
     ripple.getAnimations().forEach(a=>a.cancel());
     ripple.animate([{transform:'scale(.1)',opacity:.9},{transform:'scale(1)',opacity:0}],

@@ -16,11 +16,11 @@
  *
  * All imports are relative (same-origin). No remote requests, no repo paths.
  */
-import { localAssets } from "./assets.js?v=43";
-import { trim, angleFor } from "./cuts.js?v=43";
-import { rigCutout } from "./ornaments.js?v=43";
-import { raisedPaper } from "./relief.js?v=43";
-import { passage } from "./passage.js?v=43";
+import { localAssets } from "./assets.js?v=49";
+import { trim, angleFor } from "./cuts.js?v=49";
+import { rigCutout } from "./ornaments.js?v=49";
+import { raisedPaper } from "./relief.js?v=49";
+import { passage } from "./passage.js?v=49";
 import * as THREE from "./vendor/three.module.min.js";
 import {
   CARD_W,
@@ -55,7 +55,7 @@ import {
   CARD_SHADOW_PAD_X,
   CARD_SHADOW_PAD_Y,
   CARD_SHADOW_OFFSET,
-} from "./surfaces.js?v=43";
+} from "./surfaces.js?v=49";
 import { createLampGate } from "./lampGate.js";
 import {
   DEFAULT_WINTER_LIVE,
@@ -68,9 +68,9 @@ import {
   coverPxToLocal,
   installMoverShader,
 } from "./live.js";
-import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=43";
-import { fitStage, nearLimit } from "./framing.js?v=43";
-import { drawCardSlotsOnSheet } from "./slotText.js?v=43";
+import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=49";
+import { fitStage, nearLimit } from "./framing.js?v=49";
+import { drawCardSlotsOnSheet } from "./slotText.js?v=49";
 
 /* ── Constants mirrored from the engine ── */
 
@@ -1052,6 +1052,7 @@ export async function createScene(canvas, card, options = {}) {
       if (!sealSparkled && inkUniform.value >= .82) {
         sealSparkled = true;
         triggerBurst(center.localToWorld(new THREE.Vector3(CARD_W * .5, -SHEET_H * .38, .05)));
+        options.onSealStamp?.();
       }
     }
     const openArc = progress > .005 && progress < .995 ? Math.sin(progress * Math.PI) : 0;

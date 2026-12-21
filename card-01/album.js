@@ -1,8 +1,8 @@
-import { createScene, createStudio } from './scene.js?v=43';
+import { createScene, createStudio } from './scene.js?v=49';
 
 // One visible renderer, one active binding and one RAF for the whole book.
 // An unfinished load is never allowed to take control after a newer request.
-export function createAlbum(canvas,reduced,ahead=false) {
+export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
   const studio=createStudio(canvas);
   const {renderer,turns}=studio;
   const host=canvas.parentElement;
@@ -80,7 +80,8 @@ export function createAlbum(canvas,reduced,ahead=false) {
         if(job.background) await pause();
         if(cancelled()){assets.release();return null;}
         view=await createScene(canvas,assets.card,{
-          studio,assets,prepare:true,breathe:active ? pause : null
+          studio,assets,prepare:true,breathe:active ? pause : null,
+          onSealStamp:callbacks?.onSealStamp
         });
         owners.set(view,assets);
         if(!cancelled()) await view.upload(cancelled,pause);
