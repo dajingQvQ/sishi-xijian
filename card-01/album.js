@@ -1,4 +1,4 @@
-import { createScene, createStudio } from './scene.js?v=49';
+import { createScene, createStudio } from './scene.js?v=50';
 
 // One visible renderer, one active binding and one RAF for the whole book.
 // An unfinished load is never allowed to take control after a newer request.

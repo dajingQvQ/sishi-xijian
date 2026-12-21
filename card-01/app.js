@@ -1,12 +1,12 @@
-import { heartWelcome } from './heart.js?v=49';
-import { foldedPaper } from './paper3d.js?v=49';
-import { createSfx } from './sfx.js?v=49';
-import { assetShelf, folderFor } from './assets.js?v=49';
-import { bindDock } from './dock.js?v=49';
-import { paperAir } from './petals.js?v=49';
-import { coverGlide } from './glide.js?v=49';
-import { createFinale } from './finale.js?v=49';
-import { interactiveButterflies } from './butterflies.js?v=49';
+import { heartWelcome } from './heart.js?v=50';
+import { foldedPaper } from './paper3d.js?v=50';
+import { createSfx } from './sfx.js?v=50';
+import { assetShelf, folderFor } from './assets.js?v=50';
+import { bindDock } from './dock.js?v=50';
+import { paperAir } from './petals.js?v=50';
+import { coverGlide } from './glide.js?v=50';
+import { createFinale } from './finale.js?v=50';
+import { interactiveButterflies } from './butterflies.js?v=50';
 
 const $ = selector=>document.querySelector(selector);
 const main=$('main'), stage=$('#stage'), proof=$('.proof'), splash=$('#splash');
@@ -39,7 +39,7 @@ const cache=assetShelf({ahead,bound:published,artRevision:published?'?v='+artVer
 const sfx=createSfx('wedding',$('#music-toggle'));
 const air=paperAir($('.petals'),reduced);
 const wings=interactiveButterflies($('.flight'),reduced,sfx);
-const engine=import('./album.js?v=49');
+const engine=import('./album.js?v=50');
 let album,scene,open=false,fortunes=[],index=0,timer,noticeTimer;
 let currentPrint=null;
 let current=-1, generation=0, warmTimer, flat=false, entered=false, restored=false;

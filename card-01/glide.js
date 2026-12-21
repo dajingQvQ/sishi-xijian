@@ -1,4 +1,4 @@
-import { folderFor } from './assets.js?v=49';
+import { folderFor } from './assets.js?v=50';
 
 // A baked cover can travel independently of the GPU. Use it only on a
 // cold jump, then align the live canvas with the *same* motion timeline.

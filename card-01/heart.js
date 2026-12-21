@@ -1,4 +1,4 @@
-import { makeLagoon } from './lagoon.js?v=49';
+import { makeLagoon } from './lagoon.js?v=50';
 
 const {min,max,sin,cos,PI,exp}=Math;
 const clamp=(x,lo=0,hi=1)=>min(hi,max(lo,x));
@@ -222,10 +222,11 @@ export function heartWelcome(root,reduced,enter,sfx) {
     const safe=frame?.getBoundingClientRect?.();
     const top=safe?.top||0,bottom=safe?.bottom||h;
     const room=bottom-top,ratio=clamp((room/w-1.05)*1.2);
+    const short=room<500,wide=ratio<.15;
     const stretch=1+.17*ratio;
-    const scale=min((safe?.width||w)/966,room*.68/625/stretch);
-    const center=top+room*(.414+.006*ratio);
-    const base=min(bottom-(h<=480?60:87),center+scale*316*stretch+min(.084*room,scale*85+42));
+    const scale=min((safe?.width||w)/966,room*(short?.54:wide?.60:.68)/625/stretch);
+    const center=top+room*(short?.48:wide?.452:.414+.006*ratio);
+    const base=min(bottom-(h<=480?56:87),center+scale*316*stretch+min(.084*room,scale*85+(short?24:42)));
     root.style.setProperty('--heart-base',base+'px');
     water.width=Math.round(w*density);water.height=Math.round(h*density);
     world={width:w/scale,height:h/scale,origin:center/scale,stretch,unit:scale*density};

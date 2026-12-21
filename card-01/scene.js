@@ -16,11 +16,11 @@
  *
  * All imports are relative (same-origin). No remote requests, no repo paths.
  */
-import { localAssets } from "./assets.js?v=49";
-import { trim, angleFor } from "./cuts.js?v=49";
-import { rigCutout } from "./ornaments.js?v=49";
-import { raisedPaper } from "./relief.js?v=49";
-import { passage } from "./passage.js?v=49";
+import { localAssets } from "./assets.js?v=50";
+import { trim, angleFor } from "./cuts.js?v=50";
+import { rigCutout } from "./ornaments.js?v=50";
+import { raisedPaper } from "./relief.js?v=50";
+import { passage } from "./passage.js?v=50";
 import * as THREE from "./vendor/three.module.min.js";
 import {
   CARD_W,
@@ -55,7 +55,7 @@ import {
   CARD_SHADOW_PAD_X,
   CARD_SHADOW_PAD_Y,
   CARD_SHADOW_OFFSET,
-} from "./surfaces.js?v=49";
+} from "./surfaces.js?v=50";
 import { createLampGate } from "./lampGate.js";
 import {
   DEFAULT_WINTER_LIVE,
@@ -68,9 +68,9 @@ import {
   coverPxToLocal,
   installMoverShader,
 } from "./live.js";
-import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=49";
-import { fitStage, nearLimit } from "./framing.js?v=49";
-import { drawCardSlotsOnSheet } from "./slotText.js?v=49";
+import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=50";
+import { fitStage, nearLimit } from "./framing.js?v=50";
+import { drawCardSlotsOnSheet } from "./slotText.js?v=50";
 
 /* ── Constants mirrored from the engine ── */
 
