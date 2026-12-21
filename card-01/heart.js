@@ -1,4 +1,4 @@
-import { makeLagoon } from './lagoon.js?v=50';
+import { makeLagoon } from './lagoon.js?v=51';
 
 const {min,max,sin,cos,PI,exp}=Math;
 const clamp=(x,lo=0,hi=1)=>min(hi,max(lo,x));
@@ -161,34 +161,34 @@ export function heartWelcome(root,reduced,enter,sfx) {
   let px=0,py=0,over=false,hover=0,tapStep=0;
   const pointer={x:0,y:0,a:0};
   const frame=root.querySelector('.gilding');
-  let audible=false;
-  function soundState(playing){
-    audible=playing;
-    sound.setAttribute('aria-pressed',String(playing));
-    const name=playing?'静音':'开启喜乐';
+  let audible=false,streamStarted=false;
+  function lockWeChatFont(){
+    const bridge=window.WeixinJSBridge;
+    if(!bridge)return;
+    bridge.invoke?.('setFontSizeCallback',{fontSize:0});
+    bridge.on?.('menu:setfont',()=>bridge.invoke?.('setFontSizeCallback',{fontSize:0}));
+  }
+  if(window.WeixinJSBridge)lockWeChatFont();
+  else document.addEventListener?.('WeixinJSBridgeReady',lockWeChatFont,{once:true});
+
+  function soundState(enabled){
+    audible=enabled;
+    sound.setAttribute('aria-pressed',String(enabled));
+    const name=enabled?'静音':'开启喜乐';
     sound.setAttribute('aria-label',name);
     sound.querySelector('span').textContent=name;
   }
   function beginMusic(seek=0){
     if(done||leaving>=0||sfx.isMuted())return false;
-    if(reduced.matches){
-      const ok=sfx.startSplashAmbience?.()||sfx.startSwim(0);
-      if(ok)soundState(true);
-      return ok;
-    }
-    const ok=seek<2.45
-      ? sfx.startSwim(max(0,seek))
-      : (sfx.startSplashAmbience?.()||sfx.startSwim(2.22));
-    if(ok){
-      soundState(true);
-      if(seek>=2.45)sfx.startSplashAmbience?.();
-    }
+    if(reduced.matches)return false;
+    const ok=seek<2.45?sfx.startSwim(max(0,seek)):sfx.startSwim(2.25);
+    if(ok){streamStarted=true;soundState(true);}
     return ok;
   }
   function autoUnlock(e){
-    if(done||leaving>=0||audible||sfx.isMuted())return;
+    if(done||leaving>=0||streamStarted||sfx.isMuted())return;
     if(e?.target && (e.target===sound||e.target.closest?.('#swan-sound')))return;
-    beginMusic(time<2.25?time:2.5);
+    if(time<2.62)beginMusic(time);
   }
   function rewind(e){
     e.stopPropagation();
@@ -197,7 +197,8 @@ export function heartWelcome(root,reduced,enter,sfx) {
     if(skip)skip.hidden=false;
     root.classList.remove('formed');
     lagoon.rewind();
-    soundState(sfx.startSwim());
+    streamStarted=sfx.startSwim();
+    soundState(!sfx.isMuted());
     request();
   }
   function skipEarly(e){
@@ -207,13 +208,13 @@ export function heartWelcome(root,reduced,enter,sfx) {
   function listen(e){
     e.stopPropagation();
     if(done||leaving>=0)return;
-    sfx.setMuted(audible);
-    if(audible){soundState(false);return;}
+    const nextMuted=audible;
+    sfx.setMuted(nextMuted);
+    if(nextMuted){streamStarted=false;soundState(false);return;}
+    soundState(true);
     if(!reduced.matches&&!formed&&time>.85)rewind(e);
     else {
-      const ok=sfx.startSwim(reduced.matches?0:formed?2.22:min(2.2,time));
-      soundState(ok);
-      if(ok&&formed)sfx.startSplashAmbience?.();
+      streamStarted=sfx.startSwim(reduced.matches?0:formed?2.22:min(2.2,time));
     }
   }
   function resize(){
@@ -270,11 +271,11 @@ export function heartWelcome(root,reduced,enter,sfx) {
   function refresh(){lagoon.resize(world);request();}
   function resume(){
     last=-1;
-    if(document.hidden){cancelAnimationFrame(raf);raf=0;sfx.stopSwim();}
+    if(document.hidden){cancelAnimationFrame(raf);raf=0;sfx.stopSwim();streamStarted=false;}
     else {
-      if(leaving<0&&!reduced.matches){
-        if(time<2.55)soundState(sfx.startSwim(min(2.4,time)));
-        else if(audible&&!sfx.isMuted())sfx.startSplashAmbience?.();
+      if(leaving<0&&!reduced.matches&&!sfx.isMuted()){
+        soundState(true);
+        if(time<2.55)streamStarted=sfx.startSwim(min(2.4,time));
       }
       request();
     }
@@ -342,10 +343,7 @@ export function heartWelcome(root,reduced,enter,sfx) {
     if(!formed&&time>=2.68&&leaving<0){
       root.classList.add('formed');formed=true;replay.hidden=still;
       if(skip)skip.hidden=true;
-      if(!still&&!sfx.isMuted()){
-        sfx.playHeartBloom?.();
-        if(audible)sfx.startSplashAmbience?.();
-      }
+      if(!still&&!sfx.isMuted())sfx.playHeartBloom?.();
     }
     const mix=1-exp(-elapsed*11);
     hover+=((over?1:0)-hover)*mix;
@@ -379,10 +377,11 @@ export function heartWelcome(root,reduced,enter,sfx) {
   document.addEventListener('visibilitychange',resume);
   reduced.addEventListener('change',request);
   resize();
-  if(!document.hidden&&!reduced.matches){
-    const started=sfx.startAutoplaySwim
-      ? sfx.startAutoplaySwim(0,()=>{if(!done&&leaving<0)soundState(true);})
+  // Always default to enabled ("静音" toggle ready) when not explicitly muted!
+  soundState(!sfx.isMuted());
+  if(!document.hidden&&!reduced.matches&&!sfx.isMuted()){
+    streamStarted=sfx.startAutoplaySwim
+      ? sfx.startAutoplaySwim(0,()=>{if(!done&&leaving<0){streamStarted=true;soundState(true);}})
       : sfx.startSwim();
-    soundState(started);
   }
 }

@@ -1,10 +1,10 @@
-import { createScene, createStudio } from './scene.js?v=50';
+import { createScene, createStudio } from './scene.js?v=51';
 
 // One visible renderer, one active binding and one RAF for the whole book.
 // An unfinished load is never allowed to take control after a newer request.
 export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
-  const studio=createStudio(canvas);
-  const {renderer,turns}=studio;
+  let studio=null;
+  const ensureStudio=()=>{studio||=createStudio(canvas);return studio;};
   const host=canvas.parentElement;
   const report=document.querySelector('#performance');
   const measure=new URLSearchParams(location.search).get('perf')==='1';
@@ -54,20 +54,23 @@ export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
   // upload into separate turns, promote an in-flight job on a real selection.
   function build(assets,background) {
     const job={background,cancelled:false};
+    const splashBusy=()=>!document.hidden && Boolean(callbacks?.splashActive?.());
     job.promise=(async()=>{
       const cancelled=()=>job.cancelled || disposed;
       let sliceStart=performance.now();
       const pause=async()=>{
         if(cancelled()) return;
-        // Give a flip its frame budget. A foreground selection can promote
-        // its already-running job without waiting for the idle queue.
+        const duringSplash=splashBusy();
         while(job.background && !cancelled() && !document.hidden && !paused &&
-          (performance.now()<interactionUntil || active?.isTurning?.())) {
+          (duringSplash || performance.now()<interactionUntil || active?.isTurning?.())) {
           await paint();
         }
         if(cancelled())return;
-        if(performance.now()-sliceStart<(job.background?2.5:5))return;
-        if(job.background && window.requestIdleCallback) {
+        const budget=duringSplash ? 2.0 : (job.background ? 2.5 : 5);
+        if(performance.now()-sliceStart<budget)return;
+        if(duringSplash) {
+          await paint();
+        } else if(job.background && window.requestIdleCallback) {
           await new Promise(resolve=>window.requestIdleCallback(resolve,{timeout:34}));
           if(!cancelled() && job.background && !paused &&
             (performance.now()<interactionUntil || active?.isTurning?.()))return pause();
@@ -77,10 +80,13 @@ export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
       assets.retain();
       let view;
       try {
-        if(job.background) await pause();
+        if(job.background || splashBusy()) await pause();
+        if(cancelled()){assets.release();return null;}
+        const sharedStudio=ensureStudio();
+        if(splashBusy()) { await paint(); sliceStart=performance.now(); }
         if(cancelled()){assets.release();return null;}
         view=await createScene(canvas,assets.card,{
-          studio,assets,prepare:true,breathe:active ? pause : null,
+          studio:sharedStudio,assets,prepare:true,breathe:(active || splashBusy()) ? pause : null,
           onSealStamp:callbacks?.onSealStamp
         });
         owners.set(view,assets);
@@ -148,8 +154,8 @@ export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
     samples.sort((a,b)=>a-b);
     const p95=samples[Math.floor(samples.length*.95)];
     const median=samples[Math.floor(samples.length*.5)];
-    if(measure) {
-      const info=renderer.info;
+    if(measure && studio) {
+      const info=studio.renderer.info;
       report.textContent='WebGL · '+Math.round(samples.length*1000/samples.reduce((sum,t)=>sum+t,0))+
         ' fps · median '+median.toFixed(1)+' / p95 '+p95.toFixed(1)+' ms · >40ms '+skipped+'/'+drawn+
         ' · '+canvas.width+'×'+canvas.height+' · textures '+info.memory.textures+
@@ -163,7 +169,7 @@ export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
     // only to sustained pressure, and never reallocate during a transition.
     slow=median>21 && !transit ? slow+1 : 0;
     stable=median<17.7 && p95<20 && !transit ? stable+1 : 0;
-    if((slow>=2 || stable>=5) && !reduced.matches && !active?.isTurning?.() && time>=interactionUntil) {
+    if((slow>=2 || stable>=5) && studio && !reduced.matches && !active?.isTurning?.() && time>=interactionUntil) {
       if(studio.tune(slow ? .83 : 1.12)) needsSize=true;
       slow=stable=0;
     }
@@ -214,14 +220,14 @@ export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
     } else if(active) {
       render(time);
       if(capturing) {
-        turns.capture(pending.dir);
+        studio?.turns.capture(pending.dir);
         pending.captured=time;
       } else if(pressed && !reduced.matches) {
-        turns.capture(pressed);
+        studio?.turns.capture(pressed);
         snapshot={view:active,dir:pressed,time};
         pressed=0;
       } else if(layoutTime && time>=layoutTime && !reduced.matches && !active.isTurning?.()) {
-        turns.prepare();
+        studio?.turns.prepare();
         layoutTime=0;
       }
     }
@@ -237,7 +243,7 @@ export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
     drift=reduced.matches ? 0 : drift+(lead-drift)*(1-Math.exp(-dt*.013));
     active.frame(time,dir*slip+drift);
     if(flipAt) {flipCost=Math.round(performance.now()-flipAt);flipAt=0;}
-    if(dir && t<.74) turns.draw(t/.74);
+    if(dir && t<.74) studio?.turns.draw(t/.74);
   }
   function cancel() {
     pressed=lead=0;
@@ -299,7 +305,7 @@ export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
       window.removeEventListener('resize',resize);
       observer?.disconnect();
       retire(active);
-      studio.dispose();
+      studio?.dispose();
       samples=[];
     }
   };

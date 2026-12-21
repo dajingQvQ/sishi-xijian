@@ -1,6 +1,6 @@
 // The same cuts and original layered print can also fold along a CSS 3D
 // hinge. No second GL context, external images or screen captures.
-import {cut,angleFor} from './cuts.js?v=50';
+import {cut,angleFor} from './cuts.js?v=51';
 
 function silhouette(id,insert=false) {
   const pts=[];

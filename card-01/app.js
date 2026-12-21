@@ -1,12 +1,12 @@
-import { heartWelcome } from './heart.js?v=50';
-import { foldedPaper } from './paper3d.js?v=50';
-import { createSfx } from './sfx.js?v=50';
-import { assetShelf, folderFor } from './assets.js?v=50';
-import { bindDock } from './dock.js?v=50';
-import { paperAir } from './petals.js?v=50';
-import { coverGlide } from './glide.js?v=50';
-import { createFinale } from './finale.js?v=50';
-import { interactiveButterflies } from './butterflies.js?v=50';
+import { heartWelcome } from './heart.js?v=51';
+import { foldedPaper } from './paper3d.js?v=51';
+import { createSfx } from './sfx.js?v=51';
+import { assetShelf, folderFor } from './assets.js?v=51';
+import { bindDock } from './dock.js?v=51';
+import { paperAir } from './petals.js?v=51';
+import { coverGlide } from './glide.js?v=51';
+import { createFinale } from './finale.js?v=51';
+import { interactiveButterflies } from './butterflies.js?v=51';
 
 const $ = selector=>document.querySelector(selector);
 const main=$('main'), stage=$('#stage'), proof=$('.proof'), splash=$('#splash');
@@ -39,7 +39,7 @@ const cache=assetShelf({ahead,bound:published,artRevision:published?'?v='+artVer
 const sfx=createSfx('wedding',$('#music-toggle'));
 const air=paperAir($('.petals'),reduced);
 const wings=interactiveButterflies($('.flight'),reduced,sfx);
-const engine=import('./album.js?v=50');
+const engine=import('./album.js?v=51');
 let album,scene,open=false,fortunes=[],index=0,timer,noticeTimer;
 let currentPrint=null;
 let current=-1, generation=0, warmTimer, flat=false, entered=false, restored=false;
@@ -462,6 +462,7 @@ function reveal() {
   air.pause(false);
   wings.pause(false);
   air.celebrate(.65);
+  if(current>=0)prepareNeighbours(current,1);
   if(flat&&!scene)recover3D();
 }
 const at=(i,delta)=>ids[(i+delta+ids.length)%ids.length];
@@ -561,6 +562,8 @@ async function choose(i,direction=0,restore=false) {
     // Overlap the adjacent downloads with the first GPU compilation.
     const images=cache.get(id,false,value=>{
       card=value;
+      // Overlap the adjacent downloads only after splash completes so initial courtship never stutters!
+      if(!splash.hidden && !entered) return;
       if(current>=0||token!==generation||navigator.connection?.saveData||
          /2g|3g/.test(navigator.connection?.effectiveType||''))return;
       for(const delta of [1,-1]){
@@ -591,7 +594,10 @@ async function choose(i,direction=0,restore=false) {
       }
     }
     if(useWebGL) {
-      if(!album) album=api.createAlbum(paper,reduced,ahead,{onSealStamp:()=>sfx.playSeal?.()});
+      if(!album) album=api.createAlbum(paper,reduced,ahead,{
+        onSealStamp:()=>sfx.playSeal?.(),
+        splashActive:()=>!entered && !splash.hidden && !reduced.matches
+      });
       const next=await album.present(assets,preview?0:direction,stamp,()=>i===current && open);
       if(token!==generation || !next) return;
       resetGestures();
@@ -608,7 +614,7 @@ async function choose(i,direction=0,restore=false) {
     applyCard(i,card,switching?0:direction);
     if(greetPending && scene?.greetEntry){greetPending=false;scene.greetEntry();}
     if(!entered)album?.pause(true);
-    prepareNeighbours(i,direction);
+    else prepareNeighbours(i,direction);
     if(flipPending) {
       flipPending=false;
       toggle.classList.remove('queued');

@@ -1,5 +1,5 @@
-import {place,printFace,bowCut} from './cuts.js?v=50';
-import { loadCardFonts } from './slotText.js?v=50';
+import {place,printFace,bowCut} from './cuts.js?v=51';
+import { loadCardFonts } from './slotText.js?v=51';
 
 // Public links can point at either the album or an individual chapter.
 // Resolve every art URL against that chapter, once, independent of the URL bar.

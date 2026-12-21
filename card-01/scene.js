@@ -16,11 +16,11 @@
  *
  * All imports are relative (same-origin). No remote requests, no repo paths.
  */
-import { localAssets } from "./assets.js?v=50";
-import { trim, angleFor } from "./cuts.js?v=50";
-import { rigCutout } from "./ornaments.js?v=50";
-import { raisedPaper } from "./relief.js?v=50";
-import { passage } from "./passage.js?v=50";
+import { localAssets } from "./assets.js?v=51";
+import { trim, angleFor } from "./cuts.js?v=51";
+import { rigCutout } from "./ornaments.js?v=51";
+import { raisedPaper } from "./relief.js?v=51";
+import { passage } from "./passage.js?v=51";
 import * as THREE from "./vendor/three.module.min.js";
 import {
   CARD_W,
@@ -55,7 +55,7 @@ import {
   CARD_SHADOW_PAD_X,
   CARD_SHADOW_PAD_Y,
   CARD_SHADOW_OFFSET,
-} from "./surfaces.js?v=50";
+} from "./surfaces.js?v=51";
 import { createLampGate } from "./lampGate.js";
 import {
   DEFAULT_WINTER_LIVE,
@@ -68,9 +68,9 @@ import {
   coverPxToLocal,
   installMoverShader,
 } from "./live.js";
-import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=50";
-import { fitStage, nearLimit } from "./framing.js?v=50";
-import { drawCardSlotsOnSheet } from "./slotText.js?v=50";
+import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=51";
+import { fitStage, nearLimit } from "./framing.js?v=51";
+import { drawCardSlotsOnSheet } from "./slotText.js?v=51";
 
 /* ── Constants mirrored from the engine ── */
 
@@ -309,6 +309,7 @@ export async function createScene(canvas, card, options = {}) {
   for (const m of [edge, cover, insideLeft, insideRightBase, insideRightSheet, back]) {
     lampGate.install(m);
   }
+  const winParallax = installWindowParallax(cover, assets.id);
 
   const rightGeo = trim(new THREE.BoxGeometry(CARD_W, CARD_H, CARD_THICKNESS, 80, 1, 1),assets.id,false);
   const rightMesh = new THREE.Mesh(rightGeo, [edge, edge, edge, edge, insideRightBase, back]);
@@ -1339,6 +1340,7 @@ export async function createScene(canvas, card, options = {}) {
       now-lastShadowTime >= (progress===1 ? 130 : 32);
     if(key.shadow.autoUpdate || key.shadow.needsUpdate)lastShadowTime=now;
     lampGate.update(hoverLamp, camera);
+    winParallax.update(coverMesh, camera);
     renderer.render(scene, camera);
     if (!shared) rafId = requestAnimationFrame(frame);
   }
@@ -1673,6 +1675,211 @@ function pixelsToCanvas(pixels) {
   const ctx = canvas.getContext("2d");
   if (ctx) ctx.putImageData(new ImageData(pixels, size, size), 0, 0);
   return canvas;
+}
+
+const WINDOW_SPECS = {
+  "card-01": { kind: 1, rect: [470, 528.5, 331, 364.5], aux: [54, 0, 0, 0], anchor: [470, 465, 0.855], wall: "#f2e1c3" },
+  "card-02": { kind: 2, rect: [470, 414, 292, 810], aux: [0, 0, 0, 0], anchor: [470, 250, 0.858], wall: "#f6ead6" },
+  "card-03": { kind: 3, rect: [470, 469, 304, 335], aux: [135, 254, 684, 210], anchor: [470, 300, 0.855], wall: "#f5ead4" },
+  "card-04": { kind: 4, rect: [470, 466, 298, 298], aux: [0, 0, 0, 0], anchor: [462, 360, 0.868], wall: "#eef1ea" },
+  "card-05": { kind: 1, rect: [470, 482, 356, 272], aux: [42, 0, 0, 0], anchor: [470, 355, 0.855], wall: "#f0f2e6" },
+  "card-06": { kind: 5, rect: [470, 470, 296, 332], aux: [520, 0, 0, 0], anchor: [470, 185, 0.862], wall: "#efe0c2" },
+  "card-07": { kind: 4, rect: [470, 466, 298, 298], aux: [0, 0, 0, 0], anchor: [470, 375, 0.855], wall: "#eef3ef" },
+  "card-08": { kind: 2, rect: [470, 414, 292, 810], aux: [0, 0, 0, 0], anchor: [470, 240, 0.862], wall: "#f0e1c4" },
+  "card-09": { kind: 4, rect: [470, 466, 298, 298], aux: [0, 0, 0, 0], anchor: [470, 395, 0.855], wall: "#f1e1c2" },
+  "card-10": { kind: 6, rect: [470, 1020, 232, 846], aux: [0.46947156, 0.88294759, 0, 0], anchor: [470, 435, 0.858], wall: "#f6e7cb" },
+  "card-11": { kind: 2, rect: [470, 414, 292, 810], aux: [0, 0, 0, 0], anchor: [470, 385, 0.855], wall: "#f4e6d2" },
+  "card-12": { kind: 2, rect: [470, 414, 292, 810], aux: [0, 0, 0, 0], anchor: [470, 210, 0.862], wall: "#efe1c6" },
+  "card-13": { kind: 5, rect: [470, 470, 296, 332], aux: [520, 0, 0, 0], anchor: [470, 335, 0.855], wall: "#f3e2c3" },
+  "card-14": { kind: 1, rect: [470, 490, 360, 275], aux: [68, 0, 0, 0], anchor: [470, 270, 0.862], wall: "#f2e1c4" },
+};
+
+function installWindowParallax(material, cardId) {
+  const spec = WINDOW_SPECS[cardId] || WINDOW_SPECS["card-01"];
+  const uniforms = {
+    uWinKind: { value: spec.kind },
+    uWinRect: { value: new THREE.Vector4(...spec.rect) },
+    uWinAux: { value: new THREE.Vector4(...spec.aux) },
+    uWinAnchor: { value: new THREE.Vector3(...spec.anchor) },
+    uCamLocal: { value: new THREE.Vector3(0, 0, 4.8) },
+    uWallColor: { value: new THREE.Color(spec.wall) },
+    uGoldLipColor: { value: new THREE.Color("#ecc676") },
+  };
+  const prev = material.onBeforeCompile;
+  const prevKey = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    prev.call(material, shader, renderer);
+    Object.assign(shader.uniforms, uniforms);
+    if (shader.vertexShader) {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vCoverLocal;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCoverLocal = transformed;");
+    }
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vCoverLocal;
+uniform int uWinKind;
+uniform vec4 uWinRect;
+uniform vec4 uWinAux;
+uniform vec3 uWinAnchor;
+uniform vec3 uCamLocal;
+uniform vec3 uWallColor;
+uniform vec3 uGoldLipColor;
+
+float gcSdRRect(vec2 p, vec2 c, vec2 b, float r) {
+  vec2 q = abs(p - c) - (b - vec2(r));
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float gcSdEllipse(vec2 p, vec2 c, vec2 r) {
+  vec2 n = (p - c) / r;
+  float k0 = length(n);
+  float k1 = length(n / r);
+  return (k0 * (k0 - 1.0)) / max(k1, 1e-4);
+}
+float gcWinSdf(vec2 p) {
+  if (uWinKind == 1) return gcSdRRect(p, uWinRect.xy, uWinRect.zw, uWinAux.x);
+  if (uWinKind == 2) {
+    float topC = length(p - uWinRect.xy) - uWinRect.z;
+    float cyBox = 0.5 * (uWinRect.y + uWinRect.w);
+    float hhBox = 0.5 * (uWinRect.w - uWinRect.y);
+    vec2 q = abs(p - vec2(uWinRect.x, cyBox)) - vec2(uWinRect.z, hhBox);
+    float boxD = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+    return min(topC, boxD);
+  }
+  if (uWinKind == 3) {
+    float d0 = gcSdRRect(p, uWinRect.xy, uWinRect.zw, uWinAux.x);
+    float d1 = gcSdEllipse(p, vec2(uWinRect.x, uWinAux.y), vec2(uWinAux.w, 140.0));
+    float d2 = gcSdEllipse(p, vec2(uWinRect.x, uWinAux.z), vec2(uWinAux.w, 140.0));
+    return min(d0, min(d1, d2));
+  }
+  if (uWinKind == 4) return length(p - uWinRect.xy) - uWinRect.z;
+  if (uWinKind == 5) {
+    vec2 a = abs(p - uWinRect.xy);
+    return max(max(a.x - uWinRect.z, a.y - uWinRect.w), (a.x + a.y - uWinAux.x) * 0.70710678);
+  }
+  float qx = abs(p.x - uWinRect.x);
+  float qy = uWinRect.y - p.y;
+  float r = length(vec2(qx, qy));
+  float sA = uWinAux.x;
+  float cA = uWinAux.y;
+  float proj = clamp(qx * sA + qy * cA, uWinRect.z, uWinRect.w);
+  float segD = length(vec2(qx - sA * proj, qy - cA * proj));
+  float angOut = qx * cA - qy * sA;
+  float radOut = max(uWinRect.z - r, r - uWinRect.w);
+  if (angOut <= 0.0 && radOut <= 0.0) return -min(-angOut, -radOut);
+  return angOut <= 0.0 ? radOut : segD;
+}`,
+      )
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+#ifdef USE_MAP
+float gcOpenMask = 0.0;
+float gcWallMask = 0.0;
+float gcGoldLip = 0.0;
+vec2 gcWallGrad = vec2(0.0, 1.0);
+if (uWinKind > 0) {
+  vec2 pFront = vec2(vMapUv.x, 1.0 - vMapUv.y) * uCoverPx;
+  float dFront = gcWinSdf(pFront);
+  if (dFront < -0.25) {
+    gcOpenMask = smoothstep(-0.35, -1.9, dFront);
+    float dzCam = uCamLocal.z - vCoverLocal.z;
+    float frontFace = smoothstep(0.05, 0.28, dzCam);
+    vec2 pDir = clamp(
+      vec2(vCoverLocal.x - uCamLocal.x, -(vCoverLocal.y - uCamLocal.y)) * (frontFace / max(0.32, dzCam)),
+      vec2(-1.32),
+      vec2(1.32)
+    );
+    const float WALL_DEPTH = 23.0;
+    const float PHOTO_DEPTH = 58.0;
+    vec2 pBack = pFront + pDir * WALL_DEPTH;
+    float dBack = gcWinSdf(pBack);
+    gcWallMask = smoothstep(-2.1, -0.15, dBack);
+
+    vec2 pPhoto = pFront + pDir * PHOTO_DEPTH;
+    vec2 pSample = uWinAnchor.xy + (pPhoto - uWinAnchor.xy) * uWinAnchor.z;
+    float dSample = gcWinSdf(pSample);
+    if (dSample > -11.0) {
+      vec2 sg = vec2(
+        gcWinSdf(pSample + vec2(1.5, 0.0)) - gcWinSdf(pSample - vec2(1.5, 0.0)),
+        gcWinSdf(pSample + vec2(0.0, 1.5)) - gcWinSdf(pSample - vec2(0.0, 1.5))
+      );
+      float sgl = max(length(sg), 1e-4);
+      float excess = dSample + 11.0;
+      float pull = excess - 6.0 * (1.0 - exp(-excess / 6.0));
+      pSample -= (sg / sgl) * pull;
+    }
+
+    vec2 photoUv = vec2(pSample.x / uCoverPx.x, 1.0 - pSample.y / uCoverPx.y);
+    vec3 photoCol = texture2D(map, clamp(photoUv, vec2(0.002), vec2(0.998))).rgb;
+
+    float dBaked = gcWinSdf(pSample - vec2(6.0, 9.0));
+    float aStatic = 0.38 * smoothstep(-25.0, 18.0, dBaked);
+    photoCol = min(vec3(1.0), photoCol / max(0.46, pow(1.0 - aStatic, 1.75)));
+
+    float dCast = gcWinSdf(pPhoto + vec2(9.5, -13.5) + pDir * 5.0);
+    float castAmt = smoothstep(-22.0, 7.0, dCast) * 0.36;
+    float cavityAo = smoothstep(-18.0, 0.0, dBack) * 0.11;
+    float shadeAmt = clamp(castAmt + cavityAo, 0.0, 0.48);
+    photoCol = mix(photoCol, photoCol * vec3(0.32, 0.25, 0.20), shadeAmt);
+
+    vec3 interiorCol = photoCol;
+    if (gcWallMask > 0.001) {
+      vec2 wg = vec2(
+        gcWinSdf(pBack + vec2(1.5, 0.0)) - gcWinSdf(pBack - vec2(1.5, 0.0)),
+        gcWinSdf(pBack + vec2(0.0, 1.5)) - gcWinSdf(pBack - vec2(0.0, 1.5))
+      );
+      gcWallGrad = wg / max(length(wg), 1e-4);
+      float wallT = clamp((-1.1 - dFront) / max(1.0, dBack - dFront), 0.0, 1.0);
+      gcGoldLip = smoothstep(0.27, 0.0, wallT);
+      float bevelLight = clamp((-gcWallGrad.x) * 0.62 + gcWallGrad.y * 0.78, -1.0, 1.0);
+      vec3 wallCol = uWallColor * (0.78 + 0.24 * (0.5 + 0.5 * bevelLight)) * (1.0 - 0.22 * wallT);
+      wallCol = mix(wallCol, uGoldLipColor, 0.64 * gcGoldLip);
+      interiorCol = mix(photoCol, wallCol, gcWallMask);
+    }
+    diffuseColor.rgb = mix(diffuseColor.rgb, interiorCol, gcOpenMask);
+  }
+}
+#endif`,
+      )
+      .replace(
+        "#include <metalnessmap_fragment>",
+        `#include <metalnessmap_fragment>
+#ifdef USE_MAP
+if (gcOpenMask > 0.001) {
+  roughnessFactor = mix(roughnessFactor, mix(0.54, 0.36, gcWallMask * gcGoldLip), gcOpenMask);
+  metalnessFactor = mix(metalnessFactor, 0.56 * gcWallMask * gcGoldLip, gcOpenMask);
+}
+#endif`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+#ifdef USE_MAP
+if (gcOpenMask > 0.001) {
+  vec3 flatPhotoN = normalize(mix(nonPerturbedNormal, normal, 0.22));
+  #ifdef USE_NORMALMAP_TANGENTSPACE
+    vec3 bevelWorldN = normalize(tbn * normalize(vec3(-gcWallGrad.x * 0.85, gcWallGrad.y * 0.85, 0.58)));
+  #else
+    vec3 bevelWorldN = nonPerturbedNormal;
+  #endif
+  normal = normalize(mix(normal, mix(flatPhotoN, bevelWorldN, gcWallMask), gcOpenMask));
+}
+#endif`,
+      );
+  };
+  material.customProgramCacheKey = () => `${prevKey()}|recessed-window-v51`;
+  material.needsUpdate = true;
+  return {
+    update(mesh, cam) {
+      mesh.updateWorldMatrix(true, false);
+      cam.updateMatrixWorld();
+      uniforms.uCamLocal.value.setFromMatrixPosition(cam.matrixWorld);
+      mesh.worldToLocal(uniforms.uCamLocal.value);
+    },
+  };
 }
 
 function makeFiligreeCanvas() {
