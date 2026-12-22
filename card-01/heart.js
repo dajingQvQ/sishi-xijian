@@ -1,4 +1,4 @@
-import { makeLagoon } from './lagoon.js?v=51';
+import { makeLagoon } from './lagoon.js?v=52';
 
 const {min,max,sin,cos,PI,exp}=Math;
 const clamp=(x,lo=0,hi=1)=>min(hi,max(lo,x));
@@ -181,14 +181,19 @@ export function heartWelcome(root,reduced,enter,sfx) {
   function beginMusic(seek=0){
     if(done||leaving>=0||sfx.isMuted())return false;
     if(reduced.matches)return false;
-    const ok=seek<2.45?sfx.startSwim(max(0,seek)):sfx.startSwim(2.25);
+    const ok=seek<2.45?sfx.startSwim(max(0,seek),false,true):sfx.startSwim(2.25,false,true);
     if(ok){streamStarted=true;soundState(true);}
     return ok;
   }
   function autoUnlock(e){
     if(done||leaving>=0||streamStarted||sfx.isMuted())return;
     if(e?.target && (e.target===sound||e.target.closest?.('#swan-sound')))return;
-    if(time<2.62)beginMusic(time);
+    if(time<2.62){
+      beginMusic(time);
+    } else {
+      // Unlock audio after heart formed so taps/open chime immediately work on iOS/Android
+      if(sfx.startSwim(2.25,false,true)){streamStarted=true;soundState(true);}
+    }
   }
   function rewind(e){
     e.stopPropagation();
@@ -208,13 +213,19 @@ export function heartWelcome(root,reduced,enter,sfx) {
   function listen(e){
     e.stopPropagation();
     if(done||leaving>=0)return;
+    // If OS autoplay blocked initial playback so sound hasn't actually started yet, start it now instead of muting silence!
+    if(audible && !streamStarted && !sfx.isMuted()){
+      soundState(true);
+      streamStarted=sfx.startSwim(reduced.matches?0:formed?2.22:min(2.2,time),false,true);
+      return;
+    }
     const nextMuted=audible;
     sfx.setMuted(nextMuted);
     if(nextMuted){streamStarted=false;soundState(false);return;}
     soundState(true);
     if(!reduced.matches&&!formed&&time>.85)rewind(e);
     else {
-      streamStarted=sfx.startSwim(reduced.matches?0:formed?2.22:min(2.2,time));
+      streamStarted=sfx.startSwim(reduced.matches?0:formed?2.22:min(2.2,time),false,true);
     }
   }
   function resize(){
@@ -249,6 +260,8 @@ export function heartWelcome(root,reduced,enter,sfx) {
     document.removeEventListener('keydown',key);
     document.removeEventListener('pointerdown',autoUnlock,true);
     document.removeEventListener('touchstart',autoUnlock,true);
+    document.removeEventListener('touchend',autoUnlock,true);
+    document.removeEventListener('click',autoUnlock,true);
     document.removeEventListener('keydown',autoUnlock,true);
     root.removeEventListener('click',tap);
     root.removeEventListener('pointerdown',aim);
@@ -370,6 +383,8 @@ export function heartWelcome(root,reduced,enter,sfx) {
   document.addEventListener('keydown',key);
   document.addEventListener('pointerdown',autoUnlock,{capture:true,passive:true});
   document.addEventListener('touchstart',autoUnlock,{capture:true,passive:true});
+  document.addEventListener('touchend',autoUnlock,{capture:true,passive:true});
+  document.addEventListener('click',autoUnlock,{capture:true,passive:true});
   document.addEventListener('keydown',autoUnlock,{capture:true,passive:true});
   window.addEventListener('resize',queueSize);
   window.visualViewport?.addEventListener('resize',queueSize);

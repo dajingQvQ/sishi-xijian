@@ -16,11 +16,11 @@
  *
  * All imports are relative (same-origin). No remote requests, no repo paths.
  */
-import { localAssets } from "./assets.js?v=51";
-import { trim, angleFor } from "./cuts.js?v=51";
-import { rigCutout } from "./ornaments.js?v=51";
-import { raisedPaper } from "./relief.js?v=51";
-import { passage } from "./passage.js?v=51";
+import { localAssets } from "./assets.js?v=52";
+import { trim, angleFor } from "./cuts.js?v=52";
+import { rigCutout } from "./ornaments.js?v=52";
+import { raisedPaper } from "./relief.js?v=52";
+import { passage } from "./passage.js?v=52";
 import * as THREE from "./vendor/three.module.min.js";
 import {
   CARD_W,
@@ -55,7 +55,7 @@ import {
   CARD_SHADOW_PAD_X,
   CARD_SHADOW_PAD_Y,
   CARD_SHADOW_OFFSET,
-} from "./surfaces.js?v=51";
+} from "./surfaces.js?v=52";
 import { createLampGate } from "./lampGate.js";
 import {
   DEFAULT_WINTER_LIVE,
@@ -68,9 +68,9 @@ import {
   coverPxToLocal,
   installMoverShader,
 } from "./live.js";
-import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=51";
-import { fitStage, nearLimit } from "./framing.js?v=51";
-import { drawCardSlotsOnSheet } from "./slotText.js?v=51";
+import { createFestivalAtlas, createCardParticles, createSparkleTexture, createGlintTexture } from "./particles.js?v=52";
+import { fitStage, nearLimit } from "./framing.js?v=52";
+import { drawCardSlotsOnSheet } from "./slotText.js?v=52";
 
 /* ── Constants mirrored from the engine ── */
 
@@ -175,8 +175,8 @@ export function createStudio(canvas) {
     renderer,envRT,paperNormalTex,glintTex,glowTex,sparkleTex,filigreeTex,maxAnisotropy,turns,
     fit(w,h) {
       // Clamp very large and high-DPI surfaces, preserving higher density
-      // for readable type on small phone displays.
-      const dpr=Math.min(Math.max(w<=680?1.75:1.38,window.devicePixelRatio||1),2.1, Math.sqrt(1920000/(w*h))) * scale;
+      // for readable type on small phone displays without exceeding mobile VRAM.
+      const dpr=Math.min(Math.max(w<=680?1.65:1.38,window.devicePixelRatio||1),w<=680?1.85:2.0, Math.sqrt(1600000/(w*h))) * scale;
       if(w===lastW && h===lastH && dpr===lastDpr) return;
       lastW=w; lastH=h; lastDpr=dpr;
       if (renderer.setDrawingBufferSize) renderer.setDrawingBufferSize(w,h,dpr);
@@ -1678,20 +1678,20 @@ function pixelsToCanvas(pixels) {
 }
 
 const WINDOW_SPECS = {
-  "card-01": { kind: 1, rect: [470, 528.5, 331, 364.5], aux: [54, 0, 0, 0], anchor: [470, 465, 0.855], wall: "#f2e1c3" },
-  "card-02": { kind: 2, rect: [470, 414, 292, 810], aux: [0, 0, 0, 0], anchor: [470, 250, 0.858], wall: "#f6ead6" },
-  "card-03": { kind: 3, rect: [470, 469, 304, 335], aux: [135, 254, 684, 210], anchor: [470, 300, 0.855], wall: "#f5ead4" },
-  "card-04": { kind: 4, rect: [470, 466, 298, 298], aux: [0, 0, 0, 0], anchor: [462, 360, 0.868], wall: "#eef1ea" },
-  "card-05": { kind: 1, rect: [470, 482, 356, 272], aux: [42, 0, 0, 0], anchor: [470, 355, 0.855], wall: "#f0f2e6" },
-  "card-06": { kind: 5, rect: [470, 470, 296, 332], aux: [520, 0, 0, 0], anchor: [470, 185, 0.862], wall: "#efe0c2" },
-  "card-07": { kind: 4, rect: [470, 466, 298, 298], aux: [0, 0, 0, 0], anchor: [470, 375, 0.855], wall: "#eef3ef" },
-  "card-08": { kind: 2, rect: [470, 414, 292, 810], aux: [0, 0, 0, 0], anchor: [470, 240, 0.862], wall: "#f0e1c4" },
-  "card-09": { kind: 4, rect: [470, 466, 298, 298], aux: [0, 0, 0, 0], anchor: [470, 395, 0.855], wall: "#f1e1c2" },
-  "card-10": { kind: 6, rect: [470, 1020, 232, 846], aux: [0.46947156, 0.88294759, 0, 0], anchor: [470, 435, 0.858], wall: "#f6e7cb" },
-  "card-11": { kind: 2, rect: [470, 414, 292, 810], aux: [0, 0, 0, 0], anchor: [470, 385, 0.855], wall: "#f4e6d2" },
-  "card-12": { kind: 2, rect: [470, 414, 292, 810], aux: [0, 0, 0, 0], anchor: [470, 210, 0.862], wall: "#efe1c6" },
-  "card-13": { kind: 5, rect: [470, 470, 296, 332], aux: [520, 0, 0, 0], anchor: [470, 335, 0.855], wall: "#f3e2c3" },
-  "card-14": { kind: 1, rect: [470, 490, 360, 275], aux: [68, 0, 0, 0], anchor: [470, 270, 0.862], wall: "#f2e1c4" },
+  "card-01": { kind: 1, rect: [4.70, 5.285, 3.31, 3.645], aux: [0.54, 0, 0, 0], anchor: [4.70, 4.65, 0.855], wall: "#f2e1c3" },
+  "card-02": { kind: 2, rect: [4.70, 4.14, 2.92, 8.10], aux: [0, 0, 0, 0], anchor: [4.70, 2.50, 0.858], wall: "#f6ead6" },
+  "card-03": { kind: 3, rect: [4.70, 4.69, 3.04, 3.35], aux: [1.35, 2.54, 6.84, 2.10], anchor: [4.70, 3.00, 0.855], wall: "#f5ead4" },
+  "card-04": { kind: 4, rect: [4.70, 4.66, 2.98, 2.98], aux: [0, 0, 0, 0], anchor: [4.62, 3.60, 0.868], wall: "#eef1ea" },
+  "card-05": { kind: 1, rect: [4.70, 4.82, 3.56, 2.72], aux: [0.42, 0, 0, 0], anchor: [4.70, 3.55, 0.855], wall: "#f0f2e6" },
+  "card-06": { kind: 5, rect: [4.70, 4.70, 2.96, 3.32], aux: [5.20, 0, 0, 0], anchor: [4.70, 1.85, 0.862], wall: "#efe0c2" },
+  "card-07": { kind: 4, rect: [4.70, 4.66, 2.98, 2.98], aux: [0, 0, 0, 0], anchor: [4.70, 3.75, 0.855], wall: "#eef3ef" },
+  "card-08": { kind: 2, rect: [4.70, 4.14, 2.92, 8.10], aux: [0, 0, 0, 0], anchor: [4.70, 2.40, 0.862], wall: "#f0e1c4" },
+  "card-09": { kind: 4, rect: [4.70, 4.66, 2.98, 2.98], aux: [0, 0, 0, 0], anchor: [4.70, 3.95, 0.855], wall: "#f1e1c2" },
+  "card-10": { kind: 6, rect: [4.70, 10.20, 2.32, 8.46], aux: [0.46947156, 0.88294759, 0, 0], anchor: [4.70, 4.35, 0.858], wall: "#f6e7cb" },
+  "card-11": { kind: 2, rect: [4.70, 4.14, 2.92, 8.10], aux: [0, 0, 0, 0], anchor: [4.70, 3.85, 0.855], wall: "#f4e6d2" },
+  "card-12": { kind: 2, rect: [4.70, 4.14, 2.92, 8.10], aux: [0, 0, 0, 0], anchor: [4.70, 2.10, 0.862], wall: "#efe1c6" },
+  "card-13": { kind: 5, rect: [4.70, 4.70, 2.96, 3.32], aux: [5.20, 0, 0, 0], anchor: [4.70, 3.35, 0.855], wall: "#f3e2c3" },
+  "card-14": { kind: 1, rect: [4.70, 4.90, 3.60, 2.75], aux: [0.68, 0, 0, 0], anchor: [4.70, 2.70, 0.862], wall: "#f2e1c4" },
 };
 
 function installWindowParallax(material, cardId) {
@@ -1738,6 +1738,7 @@ float gcSdEllipse(vec2 p, vec2 c, vec2 r) {
   float k1 = length(n / r);
   return (k0 * (k0 - 1.0)) / max(k1, 1e-4);
 }
+// All SDF coordinates are scaled by 0.01 (0..9.40 x 0..13.16) so squared lengths stay < 180 (100% fp16/mediump mobile-GPU safe!).
 float gcWinSdf(vec2 p) {
   if (uWinKind == 1) return gcSdRRect(p, uWinRect.xy, uWinRect.zw, uWinAux.x);
   if (uWinKind == 2) {
@@ -1750,8 +1751,8 @@ float gcWinSdf(vec2 p) {
   }
   if (uWinKind == 3) {
     float d0 = gcSdRRect(p, uWinRect.xy, uWinRect.zw, uWinAux.x);
-    float d1 = gcSdEllipse(p, vec2(uWinRect.x, uWinAux.y), vec2(uWinAux.w, 140.0));
-    float d2 = gcSdEllipse(p, vec2(uWinRect.x, uWinAux.z), vec2(uWinAux.w, 140.0));
+    float d1 = gcSdEllipse(p, vec2(uWinRect.x, uWinAux.y), vec2(uWinAux.w, 1.40));
+    float d2 = gcSdEllipse(p, vec2(uWinRect.x, uWinAux.z), vec2(uWinAux.w, 1.40));
     return min(d0, min(d1, d2));
   }
   if (uWinKind == 4) return length(p - uWinRect.xy) - uWinRect.z;
@@ -1781,10 +1782,11 @@ float gcWallMask = 0.0;
 float gcGoldLip = 0.0;
 vec2 gcWallGrad = vec2(0.0, 1.0);
 if (uWinKind > 0) {
-  vec2 pFront = vec2(vMapUv.x, 1.0 - vMapUv.y) * uCoverPx;
+  vec2 coverU = uCoverPx * 0.01;
+  vec2 pFront = vec2(vMapUv.x, 1.0 - vMapUv.y) * coverU;
   float dFront = gcWinSdf(pFront);
-  if (dFront < -0.25) {
-    gcOpenMask = smoothstep(-0.35, -1.9, dFront);
+  if (dFront < -0.0025) {
+    gcOpenMask = smoothstep(-0.0035, -0.019, dFront);
     float dzCam = uCamLocal.z - vCoverLocal.z;
     float frontFace = smoothstep(0.05, 0.28, dzCam);
     vec2 pDir = clamp(
@@ -1792,47 +1794,47 @@ if (uWinKind > 0) {
       vec2(-1.32),
       vec2(1.32)
     );
-    const float WALL_DEPTH = 23.0;
-    const float PHOTO_DEPTH = 58.0;
+    const float WALL_DEPTH = 0.23;
+    const float PHOTO_DEPTH = 0.58;
     vec2 pBack = pFront + pDir * WALL_DEPTH;
     float dBack = gcWinSdf(pBack);
-    gcWallMask = smoothstep(-2.1, -0.15, dBack);
+    gcWallMask = smoothstep(-0.021, -0.0015, dBack);
 
     vec2 pPhoto = pFront + pDir * PHOTO_DEPTH;
     vec2 pSample = uWinAnchor.xy + (pPhoto - uWinAnchor.xy) * uWinAnchor.z;
     float dSample = gcWinSdf(pSample);
-    if (dSample > -11.0) {
+    if (dSample > -0.11) {
       vec2 sg = vec2(
-        gcWinSdf(pSample + vec2(1.5, 0.0)) - gcWinSdf(pSample - vec2(1.5, 0.0)),
-        gcWinSdf(pSample + vec2(0.0, 1.5)) - gcWinSdf(pSample - vec2(0.0, 1.5))
+        gcWinSdf(pSample + vec2(0.015, 0.0)) - gcWinSdf(pSample - vec2(0.015, 0.0)),
+        gcWinSdf(pSample + vec2(0.0, 0.015)) - gcWinSdf(pSample - vec2(0.0, 0.015))
       );
       float sgl = max(length(sg), 1e-4);
-      float excess = dSample + 11.0;
-      float pull = excess - 6.0 * (1.0 - exp(-excess / 6.0));
+      float excess = dSample + 0.11;
+      float pull = excess - 0.06 * (1.0 - exp(-excess / 0.06));
       pSample -= (sg / sgl) * pull;
     }
 
-    vec2 photoUv = vec2(pSample.x / uCoverPx.x, 1.0 - pSample.y / uCoverPx.y);
+    vec2 photoUv = vec2(pSample.x / coverU.x, 1.0 - pSample.y / coverU.y);
     vec3 photoCol = texture2D(map, clamp(photoUv, vec2(0.002), vec2(0.998))).rgb;
 
-    float dBaked = gcWinSdf(pSample - vec2(6.0, 9.0));
-    float aStatic = 0.38 * smoothstep(-25.0, 18.0, dBaked);
+    float dBaked = gcWinSdf(pSample - vec2(0.06, 0.09));
+    float aStatic = 0.38 * smoothstep(-0.25, 0.18, dBaked);
     photoCol = min(vec3(1.0), photoCol / max(0.46, pow(1.0 - aStatic, 1.75)));
 
-    float dCast = gcWinSdf(pPhoto + vec2(9.5, -13.5) + pDir * 5.0);
-    float castAmt = smoothstep(-22.0, 7.0, dCast) * 0.36;
-    float cavityAo = smoothstep(-18.0, 0.0, dBack) * 0.11;
+    float dCast = gcWinSdf(pPhoto + vec2(0.095, -0.135) + pDir * 0.05);
+    float castAmt = smoothstep(-0.22, 0.07, dCast) * 0.36;
+    float cavityAo = smoothstep(-0.18, 0.0, dBack) * 0.11;
     float shadeAmt = clamp(castAmt + cavityAo, 0.0, 0.48);
     photoCol = mix(photoCol, photoCol * vec3(0.32, 0.25, 0.20), shadeAmt);
 
     vec3 interiorCol = photoCol;
     if (gcWallMask > 0.001) {
       vec2 wg = vec2(
-        gcWinSdf(pBack + vec2(1.5, 0.0)) - gcWinSdf(pBack - vec2(1.5, 0.0)),
-        gcWinSdf(pBack + vec2(0.0, 1.5)) - gcWinSdf(pBack - vec2(0.0, 1.5))
+        gcWinSdf(pBack + vec2(0.015, 0.0)) - gcWinSdf(pBack - vec2(0.015, 0.0)),
+        gcWinSdf(pBack + vec2(0.0, 0.015)) - gcWinSdf(pBack - vec2(0.0, 0.015))
       );
       gcWallGrad = wg / max(length(wg), 1e-4);
-      float wallT = clamp((-1.1 - dFront) / max(1.0, dBack - dFront), 0.0, 1.0);
+      float wallT = clamp((-0.011 - dFront) / max(0.01, dBack - dFront), 0.0, 1.0);
       gcGoldLip = smoothstep(0.27, 0.0, wallT);
       float bevelLight = clamp((-gcWallGrad.x) * 0.62 + gcWallGrad.y * 0.78, -1.0, 1.0);
       vec3 wallCol = uWallColor * (0.78 + 0.24 * (0.5 + 0.5 * bevelLight)) * (1.0 - 0.22 * wallT);
@@ -1870,7 +1872,7 @@ if (gcOpenMask > 0.001) {
 #endif`,
       );
   };
-  material.customProgramCacheKey = () => `${prevKey()}|recessed-window-v51`;
+  material.customProgramCacheKey = () => `${prevKey()}|recessed-window-v52`;
   material.needsUpdate = true;
   return {
     update(mesh, cam) {

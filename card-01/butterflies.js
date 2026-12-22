@@ -36,8 +36,9 @@ export function interactiveButterflies(flight, reduced, sfx) {
 
   const flock = nodes.map((el, i) => {
     const p = presets[i % presets.length];
-    const x = p.rx * W;
-    const y = p.ry * H;
+    const compact = W < 680;
+    const x = (compact ? [0.11, 0.89, 0.87][i % 3] : p.rx) * W;
+    const y = (compact ? [0.18, 0.21, 0.76][i % 3] : p.ry) * H;
     return {
       el,
       preset: p,
@@ -123,10 +124,10 @@ export function interactiveButterflies(flight, reduced, sfx) {
 
   for (const b of flock) {
     const onDown = e => {
-      if (!e.isPrimary || e.button !== 0 || paused || disposed) return;
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || paused || disposed) return;
       e.preventDefault();
       e.stopPropagation();
-      b.el.setPointerCapture?.(e.pointerId);
+      try { b.el.setPointerCapture?.(e.pointerId); } catch {}
       clearTimeout(b.releaseTimer);
       b.el.classList.remove('releasing');
       b.el.classList.add('caught');
@@ -247,7 +248,7 @@ export function interactiveButterflies(flight, reduced, sfx) {
       }
 
       // Organic airy wandering anchored smoothly around homeX/homeY (the last release spot!)
-      const narrow = W < 680 ? 0.55 : 1;
+      const narrow = W < 680 ? 0.34 : 1;
       const targetX = clamp(
         b.homeX + sin(elapsed * p.freqX + p.phase) * p.ampX * narrow + cos(elapsed * 0.31 + p.phase * 1.6) * 22 * narrow,
         padX,

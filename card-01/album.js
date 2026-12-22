@@ -1,4 +1,4 @@
-import { createScene, createStudio } from './scene.js?v=51';
+import { createScene, createStudio } from './scene.js?v=52';
 
 // One visible renderer, one active binding and one RAF for the whole book.
 // An unfinished load is never allowed to take control after a newer request.
@@ -43,9 +43,9 @@ export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
     owners.delete(view);
     try {view.dispose();} finally {assets.release();}
   }
-  // Keep the two directions ready. Small-memory devices retain one GPU
-  // neighbour, but both compressed files stay hot in the asset shelf.
-  const limit=ahead ? 3 : navigator.deviceMemory && navigator.deviceMemory<=2 ? 1 : 2;
+  // Keep GPU VRAM modest on touch/mobile devices to avoid WebGL context eviction.
+  const mobile = Boolean(window.matchMedia?.('(pointer:coarse)')?.matches || navigator.maxTouchPoints > 0);
+  const limit = ahead && !mobile ? 3 : (mobile || (navigator.deviceMemory && navigator.deviceMemory <= 2)) ? 1 : 2;
   let wanted=[];
   let interactionUntil=0;
   const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -60,12 +60,12 @@ export function createAlbum(canvas,reduced,ahead=false,callbacks={}) {
       let sliceStart=performance.now();
       const pause=async()=>{
         if(cancelled()) return;
-        const duringSplash=splashBusy();
         while(job.background && !cancelled() && !document.hidden && !paused &&
-          (duringSplash || performance.now()<interactionUntil || active?.isTurning?.())) {
+          (splashBusy() || performance.now()<interactionUntil || active?.isTurning?.())) {
           await paint();
         }
         if(cancelled())return;
+        const duringSplash=splashBusy();
         const budget=duringSplash ? 2.0 : (job.background ? 2.5 : 5);
         if(performance.now()-sliceStart<budget)return;
         if(duringSplash) {

@@ -7,11 +7,13 @@ const swimDuration = 2.75;
 
 // Render a short stereo clip once. A single source can then seek to the
 // visible part of the glide when the first tap unlocks the audio device.
-function makeWakes(audioCtx) {
+let cachedWakesPcm = null;
+function buildWakesPcm() {
+  if (cachedWakesPcm) return cachedWakesPcm;
   const rate = 24000;
-  const buffer = audioCtx.createBuffer(2, rate * swimDuration, rate);
-  const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
-  const wake = new Float32Array(left.length);
+  const len = Math.round(rate * swimDuration);
+  const left = new Float32Array(len), right = new Float32Array(len);
+  const wake = new Float32Array(len);
   let seed = 1241;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 
@@ -142,7 +144,41 @@ function makeWakes(audioCtx) {
     left[i] = Math.tanh((left[i] * scale) / .175) * .175;
     right[i] = Math.tanh((right[i] * scale) / .175) * .175;
   }
+  cachedWakesPcm = { rate, left, right };
+  return cachedWakesPcm;
+}
+
+function makeWakes(audioCtx) {
+  const { rate, left, right } = buildWakesPcm();
+  const buffer = audioCtx.createBuffer(2, left.length, rate);
+  buffer.getChannelData(0).set(left);
+  buffer.getChannelData(1).set(right);
   return buffer;
+}
+
+let cachedSwimWavUrl = null;
+function getSwimWavUrl() {
+  if (cachedSwimWavUrl) return cachedSwimWavUrl;
+  if (typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return null;
+  const { rate, left, right } = buildWakesPcm();
+  const frames = left.length;
+  const bytes = 44 + frames * 4;
+  const buf = new ArrayBuffer(bytes);
+  const view = new DataView(buf);
+  const str = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); view.setUint32(4, bytes - 8, true); str(8, 'WAVE');
+  str(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 2, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 4, true); view.setUint16(32, 4, true); view.setUint16(34, 16, true);
+  str(36, 'data'); view.setUint32(40, frames * 4, true);
+  let pos = 44;
+  for (let i = 0; i < frames; i++) {
+    const l = Math.max(-1, Math.min(1, left[i])) * 32767 | 0;
+    const r = Math.max(-1, Math.min(1, right[i])) * 32767 | 0;
+    view.setInt16(pos, l, true); view.setInt16(pos + 2, r, true);
+    pos += 4;
+  }
+  cachedSwimWavUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  return cachedSwimWavUrl;
 }
 
 export function createSfx(theme = 'wedding', toggleButton) {
@@ -173,10 +209,28 @@ export function createSfx(theme = 'wedding', toggleButton) {
     return ctx;
   }
 
-  let wakes, swim, request = 0;
+  let wakes, swim, swimEl = null, request = 0;
+
+  function ensureSwimEl() {
+    if (swimEl || typeof Audio === 'undefined') return swimEl;
+    const url = getSwimWavUrl();
+    if (!url) return null;
+    try {
+      const el = new Audio(url);
+      el.preload = 'auto';
+      el.playsInline = true;
+      el.setAttribute?.('playsinline', '');
+      el.setAttribute?.('webkit-playsinline', '');
+      swimEl = el;
+    } catch { swimEl = null; }
+    return swimEl;
+  }
 
   function stopSwim() {
     request++;
+    if (swimEl) {
+      try { swimEl.pause(); } catch {}
+    }
     if (!swim) return;
     const now = ctx.currentTime;
     swim.gain.gain.setTargetAtTime(0, now, .022);
@@ -184,12 +238,12 @@ export function createSfx(theme = 'wedding', toggleButton) {
     swim = null;
   }
 
-  function startSwim(elapsedSeconds = 0, dropOnly = false) {
+  function startSwim(elapsedSeconds = 0, dropOnly = false, bypassGate = false) {
     if (muted || elapsedSeconds >= swimDuration) return false;
     // Don't create a blocked context on load. Retry in the pointer/click
     // handler, using the current animation time rather than queuing sound.
     const nav = window.navigator;
-    if (ctx?.state !== 'running' && nav?.userActivation?.hasBeenActive === false &&
+    if (!bypassGate && ctx?.state !== 'running' && nav?.userActivation?.hasBeenActive === false &&
         nav.getAutoplayPolicy?.('audiocontext') !== 'allowed') return false;
     const begun = performance.now();
     const audioCtx = ensureCtx(false);
@@ -225,26 +279,55 @@ export function createSfx(theme = 'wedding', toggleButton) {
   function startAutoplaySwim(elapsedSeconds = 0, onPlaying) {
     if (muted || elapsedSeconds >= swimDuration) return false;
     if (startSwim(elapsedSeconds)) return true;
-    const audioCtx = ensureCtx(false);
-    if (!audioCtx) return false;
-    if (audioCtx.state === 'running') return startSwim(elapsedSeconds);
     const begun = performance.now();
-    const resumeAndPlay = () => {
-      audioCtx.resume?.().then(() => {
-        if (muted || audioCtx.state !== 'running') return;
-        const elapsed = elapsedSeconds + (performance.now() - begun) / 1000;
-        if (elapsed < swimDuration && startSwim(elapsed)) onPlaying?.();
-        else if (!muted) onPlaying?.();
-      }, () => {});
+    let started = false;
+    const markStarted = () => {
+      if (started || muted) return;
+      started = true;
+      onPlaying?.();
     };
-    resumeAndPlay();
+    const audioCtx = ensureCtx(false);
+    const tryMediaAndCtx = () => {
+      if (muted || started) return;
+      const elapsed = Math.max(0, elapsedSeconds) + (performance.now() - begun) / 1000;
+      if (elapsed >= swimDuration) return;
+      // 1) Try native <audio> WAV Blob (WeChat 8.0.76+ Android XWeb & iOS WKWebView reliably auto-play <audio> inside WeixinJSBridge!)
+      const el = ensureSwimEl();
+      if (el && typeof el.play === 'function') {
+        try {
+          el.muted = false;
+          el.volume = 1;
+          if (Math.abs((el.currentTime || 0) - elapsed) > 0.08) el.currentTime = elapsed;
+          const p = el.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              if (muted) { try { el.pause(); } catch {} return; }
+              markStarted();
+            }, () => {});
+          } else {
+            markStarted();
+          }
+        } catch {}
+      }
+      // 2) Simultaneously unlock Web AudioContext for SFX & fallback playback if <audio> isn't available
+      if (audioCtx) {
+        audioCtx.resume?.().then(() => {
+          if (muted || audioCtx.state !== 'running') return;
+          if (!started && (!el || el.paused)) {
+            const nowElapsed = Math.max(0, elapsedSeconds) + (performance.now() - begun) / 1000;
+            if (nowElapsed < swimDuration && startSwim(nowElapsed, false, true)) markStarted();
+          }
+        }, () => {});
+      }
+    };
+    tryMediaAndCtx();
     // WeChat 8.0.76+ (Android XWeb & iOS WKWebView) privileged media autoplay unlock
     if (typeof document !== 'undefined') {
       const wxUnlock = () => {
         if (window.WeixinJSBridge?.invoke) {
-          window.WeixinJSBridge.invoke('getNetworkType', {}, resumeAndPlay);
+          window.WeixinJSBridge.invoke('getNetworkType', {}, tryMediaAndCtx);
         } else {
-          resumeAndPlay();
+          tryMediaAndCtx();
         }
       };
       if (window.WeixinJSBridge) wxUnlock();

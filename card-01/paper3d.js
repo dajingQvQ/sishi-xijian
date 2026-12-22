@@ -1,6 +1,6 @@
 // The same cuts and original layered print can also fold along a CSS 3D
 // hinge. No second GL context, external images or screen captures.
-import {cut,angleFor} from './cuts.js?v=51';
+import {cut,angleFor} from './cuts.js?v=52';
 
 function silhouette(id,insert=false) {
   const pts=[];
@@ -92,6 +92,7 @@ export function foldedPaper(stage,assets,reduced,direction=0,startOpen=false) {
   }
   const clip=silhouette(id);
   add(front,'leaf-print',layout.base).style.clipPath=clip;
+  add(node(volume,'paper-side paper-back'),'leaf-print','back').style.clipPath=clip;
   add(node(left,'paper-stock'),'leaf-print','left').style.clipPath=clip;
   add(right,'leaf-print','right').style.clipPath=clip;
   add(right,'leaf-sheet','sheet').style.clipPath=silhouette(id,true);
@@ -172,7 +173,8 @@ export function foldedPaper(stage,assets,reduced,direction=0,startOpen=false) {
     setOpen(value){open=value;if(!open)stopReaction();scene.recenter();layoutBook();},
     getOrbit(){return {x:rx,y:ry};},
     setOrbit(x,y){
-      rx=Math.max(-.5,Math.min(.5,x));ry=Math.max(-1.22,Math.min(1.22,y));
+      const maxY=open?1.22:Math.PI;
+      rx=Math.max(-.5,Math.min(.5,x));ry=Math.max(-maxY,Math.min(maxY,y));
       turn.classList.add('moving');orient(rx,ry);
     },
     isTurned(){return Math.abs(rx)+Math.abs(ry)>.02;},

@@ -1,12 +1,12 @@
-import { heartWelcome } from './heart.js?v=51';
-import { foldedPaper } from './paper3d.js?v=51';
-import { createSfx } from './sfx.js?v=51';
-import { assetShelf, folderFor } from './assets.js?v=51';
-import { bindDock } from './dock.js?v=51';
-import { paperAir } from './petals.js?v=51';
-import { coverGlide } from './glide.js?v=51';
-import { createFinale } from './finale.js?v=51';
-import { interactiveButterflies } from './butterflies.js?v=51';
+import { heartWelcome } from './heart.js?v=52';
+import { foldedPaper } from './paper3d.js?v=52';
+import { createSfx } from './sfx.js?v=52';
+import { assetShelf, folderFor } from './assets.js?v=52';
+import { bindDock } from './dock.js?v=52';
+import { paperAir } from './petals.js?v=52';
+import { coverGlide } from './glide.js?v=52';
+import { createFinale } from './finale.js?v=52';
+import { interactiveButterflies } from './butterflies.js?v=52';
 
 const $ = selector=>document.querySelector(selector);
 const main=$('main'), stage=$('#stage'), proof=$('.proof'), splash=$('#splash');
@@ -39,7 +39,7 @@ const cache=assetShelf({ahead,bound:published,artRevision:published?'?v='+artVer
 const sfx=createSfx('wedding',$('#music-toggle'));
 const air=paperAir($('.petals'),reduced);
 const wings=interactiveButterflies($('.flight'),reduced,sfx);
-const engine=import('./album.js?v=51');
+const engine=import('./album.js?v=52');
 let album,scene,open=false,fortunes=[],index=0,timer,noticeTimer;
 let currentPrint=null;
 let current=-1, generation=0, warmTimer, flat=false, entered=false, restored=false;
@@ -327,19 +327,69 @@ function bindStage() {
     pointerFrame=0;
     moving=null;
   };
-  const reading = event => Boolean(event.target.closest('#letter'));
+  const reading = event => Boolean(event.target?.closest?.('#letter'));
+  // Guard mobile WebViews (WeChat XWeb / HyperOS / OriginOS / iOS WKWebView) from hijacking 3D card drags,
+  // with a single-finger TouchEvent fallback in case any mobile WebView drops pointermove.
+  let touchDrag = null;
+  stage.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1 || reading(event) || toggle.disabled) { touchDrag = null; return; }
+    const t = event.touches[0];
+    const base = scene?.getOrbit() || {x: 0, y: 0};
+    touchDrag = { id: t.identifier, x: t.clientX, y: t.clientY, lastX: t.clientX, lastY: t.clientY, lastT: performance.now(), vx: 0, vy: 0, base, moved: false };
+  }, { passive: true });
+  stage.addEventListener('touchmove', event => {
+    if (reading(event) || toggle.disabled) return;
+    if (event.touches.length === 1) event.preventDefault();
+    if (drag || !touchDrag || !scene) return;
+    const t = Array.from(event.touches).find(p => p.identifier === touchDrag.id);
+    if (!t) return;
+    const now = performance.now();
+    const dt = Math.max(.004, (now - touchDrag.lastT) / 1000);
+    touchDrag.vx = dt > .12 ? 0 : .4 * touchDrag.vx + .6 * (t.clientX - touchDrag.lastX) / dt;
+    touchDrag.vy = dt > .12 ? 0 : .4 * touchDrag.vy + .6 * (t.clientY - touchDrag.lastY) / dt;
+    touchDrag.lastX = t.clientX;
+    touchDrag.lastY = t.clientY;
+    touchDrag.lastT = now;
+    const dx = t.clientX - touchDrag.x, dy = t.clientY - touchDrag.y;
+    if (Math.hypot(dx, dy) >= 6) touchDrag.moved = true;
+    if (touchDrag.moved) {
+      scene.setOrbit(touchDrag.base.x + dy * .0052, touchDrag.base.y + dx * .0072);
+      recenter.disabled = !scene.isTurned();
+    }
+  }, { passive: false });
+  const endTouch = () => {
+    if (!touchDrag) return;
+    const prev = touchDrag;
+    touchDrag = null;
+    if (drag || !prev.moved) return;
+    const stale = performance.now() - prev.lastT > 85;
+    const tvx = reduced.matches || stale ? 0 : prev.vx;
+    const tvy = reduced.matches || stale ? 0 : prev.vy;
+    const speed = Math.hypot(tvx, tvy);
+    if (speed > 420) sfx.playWhoosh(speed / 1400);
+    scene?.releaseOrbit(tvx, tvy);
+    recenter.disabled = !scene || !scene.isTurned();
+  };
+  stage.addEventListener('touchend', endTouch, { passive: true });
+  stage.addEventListener('touchcancel', endTouch, { passive: true });
   stage.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || reading(event) || toggle.disabled) return;
+    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0) || reading(event) || toggle.disabled) return;
     const base = scene?.getOrbit() || {x: 0, y: 0};
     lastX = event.clientX;
     lastY = event.clientY;
     lastT = performance.now();
     drag = {id: event.pointerId, x: lastX, y: lastY, time: lastT, base, moved: false};
     vx = vy = 0;
-    stage.setPointerCapture(event.pointerId);
+    if (event.pointerType === 'mouse') {
+      try { stage.setPointerCapture?.(event.pointerId); } catch {}
+    }
   });
-  stage.addEventListener('pointermove', event => {
+  let lastEvt = null;
+  const onMove = event => {
+    if (event === lastEvt) return;
     if (!event.isPrimary || (drag && drag.id !== event.pointerId) || !scene) return;
+    if (!drag && event.currentTarget === window) return;
+    lastEvt = event;
     const now = performance.now();
     const dt = Math.max(.004, (now-lastT)/1000);
     vx = dt > .12 ? 0 : .4*vx + .6*(event.clientX-lastX)/dt;
@@ -349,9 +399,9 @@ function bindStage() {
     lastT = now;
     if (drag) {
       const dx = lastX-drag.x, dy = lastY-drag.y;
-      if (Math.hypot(dx,dy) >= 7) drag.moved = true;
+      if (Math.hypot(dx,dy) >= 6) drag.moved = true;
       if (drag.moved) {
-        scene.setOrbit(drag.base.x + dy*.005, drag.base.y + dx*.0065);
+        scene.setOrbit(drag.base.x + dy*.0052, drag.base.y + dx*.0072);
         recenter.disabled = !scene.isTurned();
       }
     }
@@ -359,15 +409,18 @@ function bindStage() {
       moving=scene;
       if(!pointerFrame) pointerFrame=requestAnimationFrame(sendPointer);
     }
-  });
-  stage.addEventListener('pointerup', event => {
-    if (!drag || event.pointerId !== drag.id) return;
+  };
+  const onUp = event => {
+    if (event === lastEvt || !drag || event.pointerId !== drag.id) return;
+    lastEvt = event;
     const prev = drag;
     drag = null;
+    touchDrag = null;
+    try { stage.releasePointerCapture?.(event.pointerId); } catch {}
     const now = performance.now();
     const x = event.clientX, y = event.clientY;
     if (event.pointerType !== 'mouse') resetPointer();
-    if (prev.moved || Math.hypot(x-prev.x,y-prev.y) >= 7) {
+    if (prev.moved || Math.hypot(x-prev.x,y-prev.y) >= 6) {
       if (reduced.matches || now-lastT > 85) vx = vy = 0;
       const speed = Math.hypot(vx, vy);
       if (speed > 420) sfx.playWhoosh(speed/1400);
@@ -386,17 +439,21 @@ function bindStage() {
     } else if (!scene || (!open && scene.hitCard(x,y))) {
       flip();
     }
-  });
+  };
   const cancel = event => {
     if (!drag || event.pointerId !== drag.id) return;
     drag = null;
     scene?.releaseOrbit();
     resetPointer();
   };
-  stage.addEventListener('pointercancel',cancel);
-  stage.addEventListener('lostpointercapture',cancel);
+  stage.addEventListener('pointermove', onMove);
+  stage.addEventListener('pointerup', onUp);
+  stage.addEventListener('pointercancel', cancel);
+  window.addEventListener?.('pointermove', onMove);
+  window.addEventListener?.('pointerup', onUp);
+  window.addEventListener?.('pointercancel', cancel);
   stage.addEventListener('pointerleave', () => { if (!drag) resetPointer(); });
-  return ()=>{drag=null;clearPointer();};
+  return ()=>{drag=null;touchDrag=null;clearPointer();};
 }
 
 function address(i) {
@@ -457,6 +514,7 @@ function reveal() {
   main.inert=false;
   main.dataset.ready='true';
   album?.pause(false);
+  scene?.resize?.();
   if(scene?.greetEntry) scene.greetEntry();
   else greetPending=true;
   air.pause(false);
